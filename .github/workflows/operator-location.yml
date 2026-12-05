@@ -1,0 +1,39 @@
+name: Source-bound comparisons
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  operator-location:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: public
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: The-Interdependency/skill-lib
+          ref: 4efdbe850a2feed28edb2c1aae6ee5d7720c8083
+          path: canonical
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: The-Interdependency/stack
+          ref: 28d17460c03dd10ad23d61759f37ad4384d55e2b
+          path: stack
+          sparse-checkout: research/edcm/python_contracts/fixtures
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Run comparison and evidence tests against installed packages
+        working-directory: public
+        env:
+          PUBSKILL_STACK: ${{ github.workspace }}/stack
+          PUBSKILL_SKILL_LIB: ${{ github.workspace }}/canonical
+        run: |
+          python -m pip install '.[operators]'
+          python -c 'from uchc_operators import resolve, replay'
+          pubskill-locate --help
+          python -m unittest discover -v -s tests -p 'test_operator*.py'

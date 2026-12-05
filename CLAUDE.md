@@ -17,9 +17,9 @@ Human entry: [README.md](README.md). Agent contract: [AGENTS.md](AGENTS.md). Sou
 | Author(s) | hmmm |
 | Repository | hmmm |
 | Runtime dependencies | none (stdlib only) |
-| Optional extras | none |
+| Optional extras | `operators` |
 | Keywords | none |
-| CI workflows | `ci.yml`, `skill-source.yml` |
+| CI workflows | `ci.yml`, `operator-location.yml`, `skill-source.yml` |
 | Top-level directories | `LICENSES/` · `docs/` · `examples/` · `llms/` · `src/` · `templates/` · `tests/` · `tools/` |
 
 <sub>Derived from `pyproject.toml` + the repo tree. Unknown fields surface as `hmmm` rather than a guess.</sub>

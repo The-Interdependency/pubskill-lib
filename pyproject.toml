@@ -10,7 +10,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MPL-2.0"
 
+[project.optional-dependencies]
+operators = ["uchc @ git+https://github.com/The-Interdependency/uchc.git@e16783a5fd7eeb52e92ca911beb220a8d6fd66f4"]
+
 [project.scripts]
+pubskill-locate = "pubskill_lib.locate:main"
 pubskill-inspect = "pubskill_lib.audit:main"
 pubskill-examine = "pubskill_lib.examine:main"
 
