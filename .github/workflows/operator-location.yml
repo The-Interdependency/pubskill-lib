@@ -34,6 +34,8 @@ jobs:
           PUBSKILL_SKILL_LIB: ${{ github.workspace }}/canonical
         run: |
           python -m pip install '.[operators]'
-          python -c 'from uchc_operators import resolve, replay'
+          uchc-operators '2 <= 2' --profile rational > "$RUNNER_TEMP/uchc-reading.json"
+          python -c 'import json, sys; assert json.load(sys.stdin)["value"] is True' < "$RUNNER_TEMP/uchc-reading.json"
+          uchc-mermaid --help > /dev/null
           pubskill-locate --help
           python -m unittest discover -v -s tests -p 'test_operator*.py'

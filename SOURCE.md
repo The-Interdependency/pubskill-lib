@@ -19,7 +19,8 @@ The optional operator locator reads three MSDMD projector files from a caller's
 skill-lib checkout. Their SHA-256 values are pinned in
 `src/pubskill_lib/operator_location.py` to skill-lib commit
 `4efdbe850a2feed28edb2c1aae6ee5d7720c8083`. The `operators` extra installs
-the UCHC contextual resolver at `e16783a5fd7eeb52e92ca911beb220a8d6fd66f4`.
+UCHC `0.2.0a11` at `bc7cb78201eb5fa42b68aa94c4bac2f5dc4fbba6`,
+which supplies the `uchc-operators` and `uchc-mermaid` commands.
 The runnable Stack example identifies its target and test at
 `28d17460c03dd10ad23d61759f37ad4384d55e2b` in its evidence document.
 
