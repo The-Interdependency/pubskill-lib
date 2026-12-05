@@ -100,7 +100,9 @@ obligation or test report. It reads Git blobs locally. A working-tree edit canno
 change the answer for a committed revision.
 
 From this repository, use Python 3.12+ for the optional UCHC reader. This example
-uses the capacity rule and doctests from a particular Stack commit.
+uses the capacity rule and doctests from a particular Stack commit. The
+`operators` extra installs the immutable UCHC `0.2.0a11` release wheel with the
+SHA-256 recorded in [SOURCE.md](SOURCE.md); it does not require a UCHC checkout.
 
 ```bash
 python -m pip install '.[operators]'

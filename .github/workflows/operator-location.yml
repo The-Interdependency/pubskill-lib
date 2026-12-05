@@ -24,9 +24,9 @@ jobs:
           path: stack
           sparse-checkout: research/edcm/python_contracts/fixtures
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
       - name: Run comparison and evidence tests against installed packages
         working-directory: public
         env:
@@ -34,8 +34,34 @@ jobs:
           PUBSKILL_SKILL_LIB: ${{ github.workspace }}/canonical
         run: |
           python -m pip install '.[operators]'
+          python -I - <<'PY'
+          from importlib.metadata import distribution
+          from pathlib import Path
+          import json
+          import mermaid_gonol
+          import uchc_operators
+          package = distribution('uchc')
+          expected_url = 'https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl'
+          expected_hash = 'd9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6'
+          origin = json.loads(package.read_text('direct_url.json'))
+          assert package.version == '0.2.0a11'
+          assert origin['url'] == expected_url
+          assert origin['archive_info']['hashes']['sha256'] == expected_hash
+          assert 'vcs_info' not in origin and 'dir_info' not in origin
+          for module in (uchc_operators, mermaid_gonol):
+              expected = package.locate_file(module.__name__ + '/__init__.py').resolve()
+              assert Path(module.__file__).resolve() == expected
+          print(json.dumps({'version': package.version, 'origin': origin, 'imports': 'installed-wheel'}, sort_keys=True))
+          PY
           uchc-operators '2 <= 2' --profile rational > "$RUNNER_TEMP/uchc-reading.json"
           python -c 'import json, sys; assert json.load(sys.stdin)["value"] is True' < "$RUNNER_TEMP/uchc-reading.json"
+          status=0
+          uchc-operators '1 / 3 + x' --profile rational > "$RUNNER_TEMP/uchc-question.json" || status=$?
+          test "$status" -eq 2
+          python -c 'import json, sys; assert json.load(sys.stdin)["question"]["field"] == "bindings.x"' < "$RUNNER_TEMP/uchc-question.json"
+          uchc-operators --answer "$RUNNER_TEMP/uchc-question.json" --value '"1/6"' > "$RUNNER_TEMP/uchc-answer.json"
+          python -c 'import json, sys; assert json.load(sys.stdin)["value"] == "1/2"' < "$RUNNER_TEMP/uchc-answer.json"
+          uchc-operators --replay "$RUNNER_TEMP/uchc-answer.json" | cmp - "$RUNNER_TEMP/uchc-answer.json"
           uchc-mermaid --help > /dev/null
           pubskill-locate --help
           python -m unittest discover -v -s tests -p 'test_operator*.py'

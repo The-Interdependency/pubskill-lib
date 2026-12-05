@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MPL-2.0"
 
 [project.optional-dependencies]
-operators = ["uchc @ git+https://github.com/The-Interdependency/uchc.git@bc7cb78201eb5fa42b68aa94c4bac2f5dc4fbba6"]
+operators = ["uchc @ https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl#sha256=d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6"]
 
 [project.scripts]
 pubskill-locate = "pubskill_lib.locate:main"
