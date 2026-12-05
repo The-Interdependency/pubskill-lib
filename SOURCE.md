@@ -19,8 +19,13 @@ The optional operator locator reads three MSDMD projector files from a caller's
 skill-lib checkout. Their SHA-256 values are pinned in
 `src/pubskill_lib/operator_location.py` to skill-lib commit
 `4efdbe850a2feed28edb2c1aae6ee5d7720c8083`. The `operators` extra installs
-UCHC `0.2.0a11` at `bc7cb78201eb5fa42b68aa94c4bac2f5dc4fbba6`,
-which supplies the `uchc-operators` and `uchc-mermaid` commands.
+the public [UCHC `0.2.0a11` wheel](https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl),
+SHA-256 `d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6`,
+from source `0aa9c7023fdf78632e09af6c253e26957572fe32`. It supplies the
+`uchc-operators` and `uchc-mermaid` commands. This replaces the former VCS
+candidate pin `bc7cb78201eb5fa42b68aa94c4bac2f5dc4fbba6`; their source trees
+are identical. CI verifies the installed wheel digest, public download URL,
+version and import locations before running the source-bound comparison suite.
 The runnable Stack example identifies its target and test at
 `28d17460c03dd10ad23d61759f37ad4384d55e2b` in its evidence document.
 
