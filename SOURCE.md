@@ -13,6 +13,17 @@ Canon: https://github.com/The-Interdependency/skill-lib
 
 The `llms-build` runner is vendored at repo-root `llms/__init__.py` and `llms/build.py` so `python -m llms.build` works. skill-lib's own `llms/metadata.py` is not copied; that file is the producer's publication source, not part of the portable runner.
 
+## Operator lookup dependencies
+
+The optional operator locator reads three MSDMD projector files from a caller's
+skill-lib checkout. Their SHA-256 values are pinned in
+`src/pubskill_lib/operator_location.py` to skill-lib commit
+`4efdbe850a2feed28edb2c1aae6ee5d7720c8083`. The `operators` extra installs
+UCHC `0.2.0a11` at `bc7cb78201eb5fa42b68aa94c4bac2f5dc4fbba6`,
+which supplies the `uchc-operators` and `uchc-mermaid` commands.
+The runnable Stack example identifies its target and test at
+`28d17460c03dd10ad23d61759f37ad4384d55e2b` in its evidence document.
+
 ## Declared derived copies
 
 `char-compress` is a public core of skill-lib's `char-compress`, not an exact copy.

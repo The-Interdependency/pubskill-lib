@@ -1,0 +1,29 @@
+{
+  "schema": "pubskill.operator-evidence.v1",
+  "subject": {
+    "repo": "The-Interdependency/stack",
+    "revision": "28d17460c03dd10ad23d61759f37ad4384d55e2b",
+    "path": "research/edcm/python_contracts/fixtures/boundary.py",
+    "source_sha256": "8084ca1b5acd8af8455651c95a01cd7356959a62b5661d2b373dd267880985ec",
+    "owner": "python:The-Interdependency/stack:research/edcm/python_contracts/fixtures/boundary.py::function:within_capacity",
+    "line": 18,
+    "column": 22,
+    "spelling": "<="
+  },
+  "obligation": "Admit a nonnegative request up to and including its capacity.",
+  "observation": {
+    "test": {
+      "kind": "doctest",
+      "path": "research/edcm/python_contracts/fixtures/boundary.py",
+      "sha256": "8084ca1b5acd8af8455651c95a01cd7356959a62b5661d2b373dd267880985ec",
+      "node": "within_capacity",
+      "assert_line": 11
+    },
+    "mutation": {
+      "replacement": "<",
+      "mutant_sha256": "b2fd9149ab932ddaf3714ead33b3ef490eb14d9fd3e53298f0d18cc91e190a07"
+    },
+    "baseline": "passed",
+    "mutant": "output-mismatch"
+  }
+}
