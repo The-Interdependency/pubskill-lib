@@ -16,10 +16,10 @@ TEMPLATES = ROOT / "templates"
 EXAMPLE = TEMPLATES / "example-skill" / "example.config.json"
 
 
-def run(*args):
+def run(*args, cwd=None):
     return subprocess.run(
         [sys.executable, "-m", "pubskill_lib.fill", *args],
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True, check=False, cwd=cwd,
     )
 
 
@@ -38,13 +38,77 @@ class FillTests(unittest.TestCase):
         shutil.copytree(TEMPLATES, root)
         return root
 
+    def test_default_catalog_from_unrelated_directory(self):
+        verified = run("--verify", cwd=self.tmp)
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        catalog = fill.default_templates_root()
+        self.assertEqual((catalog / fill.LOCK_FILE).read_bytes(), (TEMPLATES / fill.LOCK_FILE).read_bytes())
+        self.assertFalse(list(catalog.rglob("SKILL.md")))
+        args = ("example-skill", "--config", str(EXAMPLE), "--out", "generated")
+        written = run(*args, cwd=self.tmp)
+        self.assertEqual(written.returncode, 0, written.stderr)
+        self.assertTrue((self.tmp / "generated" / "example-skill" / "SKILL.md").is_file())
+        checked = run(*args, "--check", cwd=self.tmp)
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+
     def test_repository_templates_verify(self):
         result = run("--verify", "--templates", str(TEMPLATES))
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_no_org_templates_ship_yet(self):
-        self.assertEqual(fill.list_templates(TEMPLATES), ["example-skill"])
+    def test_only_admitted_templates_ship_as_inert_data(self):
+        self.assertEqual(fill.list_templates(TEMPLATES), ["example-skill", "visitor-intro"])
+        self.assertFalse((ROOT / ".agents/skills/visitor-intro").exists())
         self.assertFalse(list((ROOT / ".agents" / "skills").glob("**/*.tmpl")))
+
+    def test_visitor_intro_uses_each_consumers_sources_and_preserves_unknowns(self):
+        groups = [
+            {"org_name": "Harbor Archive", "org_overview": "docs/harbor.md", "repo_map": "guide/archive.md"},
+            {"org_name": "Orchid Lab", "org_overview": "https://orchid.example/mission", "repo_map": "lab/projects.md"},
+        ]
+        publication = json.loads((ROOT / "src/pubskill_lib/_source.json").read_text())
+        export = publication["template_exports"]["visitor-intro"]
+        for index, group in enumerate(groups):
+            with self.subTest(group=group["org_name"]):
+                out = self.tmp / str(index)
+                result = run("visitor-intro", "--config", self.config(group), "--out", out, "--templates", TEMPLATES)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                generated = out / "visitor-intro"
+                guide = (generated / "SKILL.md").read_text()
+                for value in group.values():
+                    self.assertIn(value, guide)
+                for value in groups[1 - index].values():
+                    self.assertNotIn(value, guide)
+                self.assertIn("hmmm", guide)
+                self.assertNotIn("{{pubskill:", guide)
+                receipt = json.loads((generated / "FILLED_FROM.json").read_text())
+                self.assertEqual(receipt["template_sha256"], export["template_sha256"])
+                self.assertEqual(receipt["source"], {
+                    "repository": publication["repository"], "commit": export["commit"], "path": "exports/visitor-intro",
+                })
+
+        del groups[0]["repo_map"]
+        out = self.tmp / "incomplete"
+        result = run("visitor-intro", "--config", self.config(groups[0]), "--out", out, "--templates", TEMPLATES)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("missing required field: repo_map", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_local_variant_cannot_claim_canonical_export_by_name(self):
+        root = self.templates_copy()
+        skill = root / "visitor-intro/files/SKILL.md.tmpl"
+        original = skill.read_bytes()
+        skill.write_bytes(original + b"\nThis variant names UCNS.\n")
+        template = fill.load_template(root, "visitor-intro")
+        # Restore the canonical tree after loading. The receipt must cover the
+        # exact bytes used by the renderer, even if its source changes later.
+        problems = fill.verify(root)
+        self.assertTrue(any("template_sha256 drift" in p for p in problems), problems)
+        self.assertTrue(any("org-specific term 'ucns'" in p for p in problems), problems)
+        skill.write_bytes(original)
+        values = fill.load_config(root / "visitor-intro/example.config.json")
+        output = fill.render(template, values)
+        self.assertIn(b"This variant names UCNS", output["SKILL.md"])
+        self.assertNotIn("source", json.loads(output["FILLED_FROM.json"]))
 
     def test_missing_and_empty_fields_list_every_field_without_values(self):
         cfg = self.config({"org_name": "   "})
@@ -104,8 +168,9 @@ class FillTests(unittest.TestCase):
 
     def test_output_is_deterministic_and_toml_matches_json(self):
         a, b = self.tmp / "a", self.tmp / "b"
-        toml = self.config('org_name = "ExampleOrg"\ncatalog_repo = "ExampleOrg/example-skills"\n', ".toml")
-        for out, cfg in ((a, EXAMPLE), (b, toml)):
+        both = {**json.loads(EXAMPLE.read_text()), "repo_map": "repos.md", "org_overview": "mission.md"}
+        toml = self.config("".join(f"{name} = {json.dumps(value)}\n" for name, value in both.items()), ".toml")
+        for out, cfg in ((a, self.config(both)), (b, toml)):
             result = run("all", "--config", str(cfg), "--out", str(out), "--templates", str(TEMPLATES))
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(fill._read_tree(a), fill._read_tree(b))
@@ -197,8 +262,9 @@ class FillTests(unittest.TestCase):
         decoy.mkdir()
         for kind in ("file", "symlink"):
             with self.subTest(kind=kind):
+                config = self.config({**json.loads(EXAMPLE.read_text()), "repo_map": "repos.md", "org_overview": "mission.md"})
                 out = self.tmp / f"out-{kind}"
-                args = ("all", "--config", str(EXAMPLE), "--out", str(out), "--templates", str(root))
+                args = ("all", "--config", str(config), "--out", str(out), "--templates", str(root))
                 self.assertEqual(run(*args).returncode, 0)
                 first = out / "example-skill" / "SKILL.md"
                 first.write_text("local edit\n")

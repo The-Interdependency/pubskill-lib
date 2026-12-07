@@ -12,7 +12,6 @@ import unittest
 from pubskill_lib.locate import Snapshot
 
 
-READER = os.environ.get("PUBSKILL_SKILL_LIB")
 STACK = os.environ.get("PUBSKILL_STACK")
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/operator-location/stack-capacity.json"
 
@@ -24,7 +23,7 @@ def git(root, *args):
 def run_cli(root, path, *flags):
     return subprocess.run(
         [sys.executable, "-m", "pubskill_lib.locate", path, "--repo", str(root),
-         "--skill-lib", READER, *flags], text=True, capture_output=True,
+         *flags], text=True, capture_output=True,
     )
 
 
@@ -65,7 +64,6 @@ class SourceSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disagrees"):
             Snapshot(self.root, "HEAD", "another/rules")
 
-    @unittest.skipUnless(READER, "set PUBSKILL_SKILL_LIB to the pinned reader checkout")
     def test_same_named_protected_function_and_dirty_worktree(self):
         (self.root / "current.py").write_text("raise AssertionError('worktree was executed')\n")
         flags = ("--repo-id", "example/rules", "--line", "3", "--column", "15")
@@ -87,7 +85,7 @@ class SourceSelectionTests(unittest.TestCase):
         self.assertIn("subject", json.loads(wrong.stderr)["reason"])
 
 
-@unittest.skipUnless(READER and STACK, "set PUBSKILL_SKILL_LIB and PUBSKILL_STACK for the published witness")
+@unittest.skipUnless(STACK, "set PUBSKILL_STACK for the published witness")
 class PublishedWitnessTests(unittest.TestCase):
     def test_shipped_evidence_and_actual_documented_boundary_failure(self):
         evidence = json.loads(EXAMPLE.read_text())
@@ -114,13 +112,20 @@ class PublishedWitnessTests(unittest.TestCase):
         start, end = report["location"]["operator"]["decoded_utf8_span"]  # fixture is ASCII
         mutant = original[:start] + b"<" + original[end:]
         self.assertEqual(hashlib.sha256(mutant).hexdigest(), observation["mutation"]["mutant_sha256"])
-        for content, status, summary in ((original, 0, "5 passed and 0 failed"),
-                                         (mutant, 1, "3 passed and 2 failed")):
+        runner = (
+            "import doctest, json, sys\n"
+            "sys.path.insert(0, '.')\n"
+            "import boundary\n"
+            "result = doctest.testmod(boundary)\n"
+            "print(json.dumps([result.attempted, result.failed]))\n"
+            "sys.exit(bool(result.failed))"
+        )
+        for content, status, failures in ((original, 0, 0), (mutant, 1, 2)):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
                 (Path(tmp) / "boundary.py").write_bytes(content)
-                check = subprocess.run([sys.executable, "-I", "-m", "doctest", "-v", "boundary.py"],
+                check = subprocess.run([sys.executable, "-I", "-c", runner],
                                        cwd=tmp, text=True, capture_output=True, env={**os.environ, "NO_COLOR": "1"})
                 self.assertEqual(check.returncode, status, check.stdout + check.stderr)
-                self.assertIn(summary, check.stdout)
+                self.assertEqual(json.loads(check.stdout.splitlines()[-1]), [5, failures])
                 if status:
                     self.assertIn("within_capacity(4, 4)\nExpected:\n    True\nGot:\n    False", check.stdout)

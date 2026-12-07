@@ -2,35 +2,39 @@
 
 Public distribution of [skill-lib](https://github.com/The-Interdependency/skill-lib).
 
-Clone this repo when you want a command that inspects a local repository and writes findings. The full catalog, org doctrine, and unfinished skills stay in skill-lib. This repo is the subset a stranger can run.
-
-## Status
-
-The current source version is `0.2.1`. Published versions and their immutable
-artifacts are listed on [GitHub Releases](https://github.com/The-Interdependency/pubskill-lib/releases); the already-published `v0.2.0` remains immutable.
-
-| Claim | State |
-|---|---|
-| Canon | `The-Interdependency/skill-lib` |
-| This repo | distribution + public CLI + fixtures |
-| Clone / run / findings | Source and built-artifact gates described below |
-| VM populate | `HANDOFF.vm.md` |
-| Source pin | `SOURCE.md` |
-
-If a command is not in this README, it is not a public promise.
+Install the public inspector to find problems in a local repository. For the
+full agent skill catalog, MCP server and canonical MSDMD readers, start in
+[skill-lib](https://github.com/The-Interdependency/skill-lib).
 
 ## Quickstart
 
+Install the verified wheel from [GitHub Releases](https://github.com/The-Interdependency/pubskill-lib/releases)
+in a Python 3.11+ environment, or install current source with
+`python -m pip install .` from a clone. This command works on both versions:
+
 ```bash
-git clone https://github.com/The-Interdependency/pubskill-lib
-cd pubskill-lib
-python -m venv .venv && source .venv/bin/activate
-python -m pip install -e .
-python -m unittest discover -s tests
-python -m pubskill_lib.audit examples/neglected-repo --out /tmp/findings.json
+python -m pubskill_lib.audit /path/to/repository --out findings.json
 ```
 
-Those commands were the release gate for the first utility tag, `v0.2.0`. That tag is already published and immutable. Keep the same clean-checkout gate as the source baseline, but do not recreate, move, or republish `v0.2.0`; any later publication must use its own version identity after the applicable release gate passes.
+| Interface | Published [v0.2.0](https://github.com/The-Interdependency/pubskill-lib/releases/tag/v0.2.0) | 0.2.1 source |
+|---|---|---|
+| Static inspector | `pubskill-audit` | `pubskill-inspect` |
+| Code and documentation examiner | `pubskill-examine` | `pubskill-examine` |
+| Locate a comparison in committed Python | Unavailable | `pubskill-locate` |
+| Generate a configured agent skill | Unavailable | `python -m pubskill_lib.fill` |
+
+## Where to contribute
+
+| Change | Owner |
+|---|---|
+| Skill instructions, standard MSDMD behavior, reader, portable template source | [skill-lib](https://github.com/The-Interdependency/skill-lib) |
+| Public command, wheel, consumer fixture, or template generator | pubskill-lib |
+| Hosted HTTP inspection or deployment | pubskill-lib, see [service scope](HOSTED.md) and [VM handoff](HANDOFF.vm.md) |
+| Organization-specific doctrine or the decision to export it | skill-lib |
+
+A change to the public implementation of an existing rule belongs here.
+Changes to a canonical rule start upstream. [Source propagation](docs/skill-source-sync.md)
+explains how the public copy is pinned and checked.
 
 ## Reproduce release artifacts
 
@@ -79,13 +83,23 @@ python -m pubskill_lib.audit PATH --out findings.json
 It writes:
 
 - identity when the target contains `.git` (remote, commit, dirty state)
-- README links to missing local files or paths that escape the repository
-- obvious test-workflow no-ops
+- inline README links to missing local files, paths outside the repository, or missing headings in local Markdown files
+- test-named workflows whose direct run steps consist entirely of literal no-ops.
+  Delegated actions and unsupported workflow or shell syntax in those workflows
+  produce `hmmm` when the static inspector cannot establish that result
 - Python `pyproject.toml` console scripts whose modules are missing
 - direct local `package.json` script targets whose referenced files are missing or escape the repository
 - findings classified as `defect`, `environment`, `external`, `policy`, or `hmmm`
 
 The inspector does **not** yet clone URLs, select remote commits, execute target tests, or repair the target. Those are later capabilities and must not be inferred from the schema.
+
+For local Markdown heading links, the inspector recognizes plain ATX headings
+(`# Heading`), GitHub-style punctuation and duplicate numbering, and URL-encoded
+paths and fragments. A plain heading can verify a link even when other headings
+in the same file use richer formatting. Fenced examples, frontmatter, and raw
+HTML blocks provide no heading evidence. An unmatched link in a file with
+unsupported anchor syntax produces `hmmm`. This check covers inline links from
+the root README.
 
 Direct script inspection handles interpreter flags and their arguments, such as
 `python -W ignore app.py`, `node --require preload.js app.js`, and
@@ -94,61 +108,14 @@ outside this static inspection contract.
 
 ## Locate a Python comparison
 
-`pubskill-locate` reads one comparison from a Git commit and joins it to its
-module-qualified function, native docstring, UCHC reading, and any supplied
-obligation or test report. It reads Git blobs locally. A working-tree edit cannot
-change the answer for a committed revision.
+Run `pubskill-locate path/to/module.py --line LINE --column COLUMN` from a local
+Git repository. It reads the selected comparison from the committed source and
+identifies its operands, owning function and docstring. For a repository without
+a GitHub origin, pass `--repo-id owner/name`. Supply `--revision` to inspect a
+specific commit. The base installation includes the pinned MSDMD projector.
 
-From this repository, use Python 3.12+ for the optional UCHC reader. This example
-uses the capacity rule and doctests from a particular Stack commit. The
-`operators` extra installs the immutable UCHC `0.2.0a11` release wheel with the
-SHA-256 recorded in [SOURCE.md](SOURCE.md); it does not require a UCHC checkout.
-
-```bash
-python -m pip install '.[operators]'
-git clone https://github.com/The-Interdependency/skill-lib ../skill-lib
-git -C ../skill-lib checkout --detach 4efdbe850a2feed28edb2c1aae6ee5d7720c8083
-git clone --filter=blob:none --no-checkout https://github.com/The-Interdependency/stack ../stack
-git -C ../stack sparse-checkout set research/edcm/python_contracts/fixtures
-git -C ../stack checkout --detach 28d17460c03dd10ad23d61759f37ad4384d55e2b
-pubskill-locate research/edcm/python_contracts/fixtures/boundary.py \
-  --repo ../stack --revision 28d17460c03dd10ad23d61759f37ad4384d55e2b \
-  --skill-lib ../skill-lib --line 18 --column 22 \
-  --profile rational --bindings '{"used":4,"limit":4}' \
-  --evidence examples/operator-location/stack-capacity.json
-```
-
-In `return 0 <= used <= limit`, column 22 selects the second `<=`. The UCHC
-reading is `true` for `used = limit = 4`. Omit `limit` from the bindings and
-the result asks for its value. The attached doctest expects
-`within_capacity(4, 4)` to return `True`. When the second comparison becomes
-`<`, it returns `False`. The integration test replays both versions.
-
-| JSON field | What it establishes |
-|---|---|
-| `location` | Git revision and source hash, the selected token and operands, and the owning symbol and documentation from skill-lib's pinned MSDMD projector. |
-| `meaning` | A UCHC value, a specific question for missing context, or the reason a reading is unavailable. The reading describes just the selected relation under the supplied profile and bindings. |
-| `subject` | The exact identity to copy into an evidence declaration for this occurrence. |
-| `evidence` | `hmmm` asks which obligation and test apply. A matching declaration yields `declared`. A matching mutation report yields `reported`. The inspector checks the referenced bytes, assertion or doctest, and mutant digest. The outcomes come from the report's author. |
-
-Use one-based line and character columns. Either character of a two-character
-operator selects it. The locator covers `<`, `<=`, `==`, `!=`, `>`, and `>=`
-in named Python function and method bodies. Source operands can be more complex
-than UCHC's bridge currently interprets. The bridge accepts names, integers,
-and Boolean literals. Exact rational bindings can be given as integers or
-strings such as `"7/2"`. Python dispatch on custom objects is outside this
-reading. The base installation can locate and join evidence without the
-optional dependency. Supply `--repo-id owner/name` for a clone without a
-recognized GitHub origin.
-
-To attach your own obligation, copy the emitted `subject` into a JSON object
-with `"schema": "pubskill.operator-evidence.v1"` and a nonempty `obligation`.
-Add `observation` only when a test was run against the original and the single
-mutation. The example file gives the doctest format. For a Python `assert`, use
-`test.kind = "assert"`, a test function or `Class::test_method`, the assertion's
-source line, and `mutant = "assertion-failed"`. The supported mutations are
-`<=` ↔ `<`, `>=` ↔ `>`, and `==` ↔ `!=`. An invalid selection or mismatched
-evidence exits 2. A valid lookup emits JSON even when context is missing.
+[Operator meaning and evidence](docs/operator-location.md) shows how to add UCHC
+interpretation, attach a test result and replay the Stack boundary example.
 
 ## Repository examiner (BYOK)
 
@@ -185,8 +152,8 @@ skills. The fill-in generator writes your own copy from a template plus a small
 config file (JSON or TOML, one string per field):
 
 ```bash
-python -m pubskill_lib.fill NAME --config my-org.toml --out .agents/skills
-python -m pubskill_lib.fill all --config my-org.toml --out .agents/skills --check
+python -m pubskill_lib.fill visitor-intro --config my-org.toml --out .agents/skills
+python -m pubskill_lib.fill visitor-intro --config my-org.toml --out .agents/skills --check
 ```
 
 It writes `<out>/<NAME>/`. It exits non-zero and writes nothing if any field is
@@ -195,9 +162,11 @@ existing content unless you pass `--force`. `--check` reports drift and writes
 nothing. Config values are never printed. Each template's fields are declared in
 its `template.json`.
 
-No org skills are templated yet. `templates/example-skill/` is a synthetic example
-used by tests and docs. Format, placeholder syntax, and the leak gate are in
-[templates/README.md](templates/README.md).
+The first organization-derived template, `visitor-intro`, takes your organization
+name and the locations of your overview and repository map. Missing settings
+refuse the fill. A filled guide directs the agent to mark unavailable source
+claims `hmmm`. The synthetic `example-skill` exercises the generator.
+See [template configuration and provenance](templates/README.md).
 
 ## License
 
@@ -211,17 +180,18 @@ Do not add skills here first. Add them in skill-lib, mark them appropriately, pi
 
 ## Vendored skills
 
-The public slice is pinned in `SOURCE.md` and lives under `.agents/skills/`:
+The clone and source archive carry 15 pinned skills under `.agents/skills/`.
+The wheel exposes the commands in the version table above.
 
-- `msdmd` (runnable)
-- `repo-audit-repair` (contract)
-- `manifest` — living-spec generator for the facts block in `CLAUDE.md`
-- `llms-build` — root `llms.txt` publisher from `LLMS` blocks
-- `doc-build`, `cap-build`, `deps-build`, `test-build` — msdmd-family contracts (exact copies)
-- `github-tests` — test evidence and GitHub CI gates (exact copy)
-- `ssh-automation` — fail-closed SSH scripting doctrine (exact copy)
-- `sql-queries`, `statistical-analysis`, `explore-data`, `validate-data` — imported Apache-2.0 data skills (exact copies). Attribution: `ATTRIBUTION.md` and `LICENSES/Apache-2.0.txt`.
-- `char-compress` — character-based context compression for agent handoff and skill writing, with a fixture checker. This is a declared redacted public core, not a byte-identical copy; see `docs/derived-copies.json`.
+| How to use the skill | Skills in the public source |
+|---|---|
+| Run a shipped tool | `msdmd` collects metadata, `manifest` generates the `CLAUDE.md` facts block, `llms-build` generates `llms.txt`, and `char-compress` ships a fixture checker. |
+| Implement or assess a declared contract | `repo-audit-repair`, `doc-build`, `cap-build`, `deps-build`, `test-build`. The inspector implements selected static checks from this group. |
+| Follow an agent procedure | `github-tests`, `ssh-automation`, `sql-queries`, `statistical-analysis`, `explore-data`, `validate-data`. |
+
+[Source pins](SOURCE.md) identify the 14 exact copies and the redacted
+[`char-compress` derivative](docs/derived-copies.json). The four imported data
+skills retain their [Apache-2.0 attribution](ATTRIBUTION.md).
 
 The `llms-build` runner is at repo-root `llms/`, so `python -m llms.build` works as in skill-lib. skill-lib's own `llms/metadata.py` is not shipped here.
 

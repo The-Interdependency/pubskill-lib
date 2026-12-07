@@ -10,16 +10,21 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MPL-2.0"
 
-[project.optional-dependencies]
-operators = ["uchc @ https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl#sha256=d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6"]
-
 [project.scripts]
 pubskill-locate = "pubskill_lib.locate:main"
 pubskill-inspect = "pubskill_lib.audit:main"
 pubskill-examine = "pubskill_lib.examine:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["pubskill_lib", "pubskill_lib._projector", "pubskill_lib._templates"]
+package-dir = {"pubskill_lib" = "src/pubskill_lib", "pubskill_lib._projector" = ".agents/skills", "pubskill_lib._templates" = "templates"}
+include-package-data = false
 
 [tool.setuptools.package-data]
 pubskill_lib = ["_source.json"]
+"pubskill_lib._projector" = [
+    "msdmd/module_projection.py",
+    "msdmd/module-projection.schema.json",
+    "msdmd/python-module-reader.json",
+]
+"pubskill_lib._templates" = ["*.json", "*/*.json", "*/files/**/*.tmpl"]

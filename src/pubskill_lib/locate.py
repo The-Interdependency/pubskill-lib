@@ -76,7 +76,7 @@ def main(argv=None) -> int:
     parser.add_argument("--repo", type=Path, default=Path("."), help="local Git checkout")
     parser.add_argument("--repo-id", help="owner/name, required without a GitHub origin")
     parser.add_argument("--revision", default="HEAD", help="target commit or ref (default HEAD)")
-    parser.add_argument("--skill-lib", required=True, type=Path, help="canonical projector checkout")
+    parser.add_argument("--skill-lib", type=Path, help="override the bundled projector with a matching skill-lib checkout")
     parser.add_argument("--line", required=True, type=int, help="1-based source line")
     parser.add_argument("--column", required=True, type=int, help="1-based character within the token")
     parser.add_argument("--profile", help="explicit UCHC reading, such as rational")

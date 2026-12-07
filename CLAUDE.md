@@ -17,7 +17,7 @@ Human entry: [README.md](README.md). Agent contract: [AGENTS.md](AGENTS.md). Sou
 | Author(s) | hmmm |
 | Repository | hmmm |
 | Runtime dependencies | none (stdlib only) |
-| Optional extras | `operators` |
+| Optional extras | none |
 | Keywords | none |
 | CI workflows | `ci.yml`, `operator-location.yml`, `skill-source.yml` |
 | Top-level directories | `LICENSES/` · `docs/` · `examples/` · `llms/` · `src/` · `templates/` · `tests/` · `tools/` |

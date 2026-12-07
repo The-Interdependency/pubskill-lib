@@ -22,7 +22,7 @@
     {
       "id": "F002",
       "surface": "ci",
-      "claim": "workflow test.yml claims tests but only echoes",
+      "claim": "workflow test.yml declares tests with only literal no-op run steps",
       "evidence": ".github/workflows/test.yml",
       "class": "defect",
       "owner": "repository",

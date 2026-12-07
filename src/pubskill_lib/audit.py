@@ -17,17 +17,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .readme_links import check_readme_links
 from .schema import new_document, validate_document
 
 README_NAMES = ("README.md", "readme.md", "README", "README.txt", "Readme.md")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
-TEST_RUNNER_PATTERN = re.compile(
-    r"\b(pytest|python\s+-m\s+unittest|unittest|node\s+--test|npm\s+(test|run\s+test)"
-    r"|yarn\s+test|pnpm\s+test|make\s+test|cargo\s+test|go\s+test|tox)\b",
-    re.IGNORECASE,
+TEST_LABEL = re.compile(r"(?<![a-z0-9])tests?(?![a-z0-9])", re.I)
+# Only literal output, true and exit 0 qualify as shell no-ops. Expansions,
+# redirects, pipelines, shell control and non-literal arguments need inspection.
+NOOP_STEP = re.compile(
+    r"""(?:echo|printf)(?: +(?:[\w.,:/-]+|"[\w .,;:/-]*"|'[\w .,;:/-]*'))*|true|exit +0"""
 )
-ECHO_OR_NOOP_PATTERN = re.compile(r"\b(echo|true|exit\s+0|printf)\b", re.IGNORECASE)
-MARKDOWN_LINK_PATTERN = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+DIRECT_STEP = re.compile(r"(?:python3?|node|pytest|npm|cargo|make|go|bash|git) [\w ./-]+|pytest")
 PIN_PATTERN = re.compile(r"`([0-9a-f]{40})`")
 LOCAL_SCRIPT_INTERPRETERS = {"node", "python", "python3", "bash", "sh"}
 NON_FILE_MODES = {
@@ -129,28 +130,51 @@ def _git_identity(target):
     return commit, remote, bool(status)
 
 
-def _check_readme_links(target, sink):
-    for name in README_NAMES:
-        readme = target / name
-        text = _read_text(readme)
-        if text is None:
+def _ci_noop_state(text):
+    """Classify a narrow Actions jobs/steps shape without executing its shell."""
+    in_jobs = in_steps = saw_noop = saw_command = uncertain = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
             continue
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for dest in MARKDOWN_LINK_PATTERN.findall(line):
-                dest = dest.strip()
-                if not dest or dest.startswith(("#", "http://", "https://", "mailto:")):
+        indent = len(raw) - len(raw.lstrip(" "))
+        if indent == 0:
+            in_jobs = line == "jobs:"
+            in_steps = False
+            # Unknown, quoted and merged root keys may supply a custom shell.
+            # Prove only the ordinary triggers, name and explicit jobs map.
+            if not in_jobs and not re.match(r"^(?:name|on):(?:\s|$)", line):
+                uncertain = True
+            continue
+        if not in_jobs:
+            continue
+        if indent == 2 and re.fullmatch(r"[a-zA-Z_][\w-]*:", line):
+            in_steps = False
+            continue
+        if indent == 4:
+            in_steps = line == "steps:"
+            if in_steps or re.fullmatch(r"runs-on: (?:ubuntu|macos)-[\w.-]+", line):
+                continue
+        if in_steps and (indent == 6 and line.startswith("- ") or indent == 8):
+            field = line.removeprefix("- ")
+            if re.fullmatch(r"name: [\w][\w ./-]*", field) or re.fullmatch(r"uses: actions/checkout@[\w.-]+", field):
+                continue
+            if field.startswith("run: "):
+                command = field[5:].strip()
+                if NOOP_STEP.fullmatch(command):
+                    saw_noop = True
                     continue
-                local = dest.split("#", 1)[0]
-                if local.startswith("/"):
+                # A direct invocation is sufficient to disprove an echo-only
+                # body. Its output and whether it exercised a test stay unknown.
+                if DIRECT_STEP.fullmatch(command):
+                    saw_command = True
                     continue
-                resolved = (readme.parent / local).resolve()
-                try:
-                    resolved.relative_to(target.resolve())
-                except ValueError:
-                    sink.add("docs", f"README link escapes repository: {dest}", f"{name}:{lineno}")
-                    continue
-                if not resolved.exists():
-                    sink.add("docs", f"README links to {dest}", f"{name}:{lineno}")
+        uncertain = True
+    if uncertain:
+        return None
+    if saw_command:
+        return False
+    return True if saw_noop else None
 
 
 def _check_ci_workflows(target, sink):
@@ -158,20 +182,18 @@ def _check_ci_workflows(target, sink):
     if not workflows_dir.is_dir():
         return
     for workflow in sorted(workflows_dir.iterdir()):
-        if workflow.suffix not in WORKFLOW_SUFFIXES:
+        if workflow.suffix not in WORKFLOW_SUFFIXES or not workflow.is_file():
             continue
         text = _read_text(workflow) or ""
-        claims_tests = "test" in workflow.name.lower() or "test" in text.lower()
-        if not claims_tests:
+        name = re.search(r"^name:[ \t]*([^#\n]+)", text, re.MULTILINE)
+        if not (TEST_LABEL.search(workflow.stem) or name and TEST_LABEL.search(name[1])):
             continue
-        has_runner = bool(TEST_RUNNER_PATTERN.search(text))
-        has_noop = bool(ECHO_OR_NOOP_PATTERN.search(text))
-        if not has_runner and has_noop:
-            sink.add(
-                "ci",
-                f"workflow {workflow.name} claims tests but only echoes",
-                f".github/workflows/{workflow.name}",
-            )
+        state = _ci_noop_state(text)
+        location = f".github/workflows/{workflow.name}"
+        if state is True:
+            sink.add("ci", f"workflow {workflow.name} declares tests with only literal no-op run steps", location)
+        elif state is None:
+            sink.add("ci", f"test workflow {workflow.name} has steps outside static no-op inspection", location, "hmmm")
 
 
 def _module_exists(target, module):
@@ -513,7 +535,7 @@ def audit_path(target_path, source_pin=None):
 
     if any((target / name).exists() for name in README_NAMES):
         surfaces.append("docs")
-        _check_readme_links(target, sink)
+        check_readme_links(target, README_NAMES, sink)
 
     if (target / ".github" / "workflows").is_dir():
         surfaces.append("ci")

@@ -46,11 +46,20 @@ jobs:
           )
           diff /tmp/pubskill-release-a/SHA256SUMS /tmp/pubskill-release-b/SHA256SUMS
           /tmp/pubskill-wheel-venv/bin/python -m pip install --no-deps --force-reinstall /tmp/pubskill-release-a/*.whl
+          /tmp/pubskill-build-venv/bin/python -I - <<'PYTHON'
+          from importlib.metadata import distributions
+          from pathlib import Path
+          from packaging.requirements import Requirement
+          wheel, = Path("/tmp/pubskill-release-a").glob("*.whl")
+          package, = distributions(path=[str(wheel)])
+          assert all(Requirement(item).url is None for item in package.requires or []), package.requires
+          PYTHON
           mkdir /tmp/pubskill-replay
           tar -xzf /tmp/pubskill-release-a/*.tar.gz -C /tmp/pubskill-replay
           mapfile -t sdist_roots < <(find /tmp/pubskill-replay -mindepth 1 -maxdepth 1 -type d -name 'pubskill_lib-*' -print)
           test "${#sdist_roots[@]}" -eq 1
           cd "${sdist_roots[0]}"
+          test -s docs/operator-location.md && test -s HOSTED.md
           /tmp/pubskill-wheel-venv/bin/python -m unittest discover -s tests
           /tmp/pubskill-wheel-venv/bin/python -m pubskill_lib.audit examples/neglected-repo --out /tmp/release-findings.json
           /tmp/pubskill-wheel-venv/bin/python -c "import json; from pubskill_lib.audit import _read_source_pin; assert json.load(open('/tmp/release-findings.json'))['source_pin'] == _read_source_pin() != 'hmmm'"
@@ -58,3 +67,7 @@ jobs:
           /tmp/pubskill-sdist-venv/bin/python -m pip install --no-deps /tmp/pubskill-release-a/*.tar.gz
           /tmp/pubskill-sdist-venv/bin/python -m unittest discover -s tests
           /tmp/pubskill-sdist-venv/bin/python -c "from pubskill_lib.audit import _read_source_pin; assert _read_source_pin() != 'hmmm'"
+      - name: Exercise all four commands from the installed release wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          /tmp/pubskill-wheel-venv/bin/python -I "$GITHUB_WORKSPACE/tools/smoke_installed_wheel.py" /tmp/pubskill-release-a/release-manifest.json

@@ -1,0 +1,20 @@
+{
+  "schema": "pubskill-lib.template",
+  "version": 1,
+  "name": "visitor-intro",
+  "description": "A repository-first orientation for visitors to an organization's projects.",
+  "fields": {
+    "org_name": {
+      "description": "Your organization's display name",
+      "required": true
+    },
+    "org_overview": {
+      "description": "URL or repository-root-relative path to your maintained organization overview",
+      "required": true
+    },
+    "repo_map": {
+      "description": "URL or repository-root-relative path to your maintained map of projects and relationships",
+      "required": true
+    }
+  }
+}
