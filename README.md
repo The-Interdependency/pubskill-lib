@@ -93,13 +93,16 @@ It writes:
 
 The inspector does **not** yet clone URLs, select remote commits, execute target tests, or repair the target. Those are later capabilities and must not be inferred from the schema.
 
-In current source, read `python_scripts` before interpreting an empty findings list.
-The `manifest` field records whether `pyproject.toml` was absent, unreadable,
-invalid, or parsed. With `status: inspected`, `entries` maps each command in
-the static `[project.scripts]` table to its declared target and inspection result.
+Current source reports how it acquired the declarations in `pyproject.toml`
+(`python_scripts`) and `package.json` (`package_scripts`). Each record's
+`manifest` field distinguishes absent, unreadable, invalid and parsed input.
+With `status: inspected`, `entries` maps the declared command names to their results.
 An empty object means zero static declarations. When the list could not be
 established, `entries` is null and `hmmm` explains the gap. A missing manifest
-has status `not_applicable`. Older reports omit the field.
+has status `not_applicable`. Older reports may omit either record.
+
+For Python, the inspector reads the static `[project.scripts]` table. Each
+entry includes the declared target and, when available, its source path.
 
 | Entry status | Evidence |
 |---|---|
@@ -120,6 +123,11 @@ in the same file use richer formatting. Fenced examples, frontmatter, and raw
 HTML blocks provide no heading evidence. An unmatched link in a file with
 unsupported anchor syntax produces `hmmm`. This check covers inline links from
 the root README.
+
+For npm, `declared` records a string command. A missing local target can still
+produce a finding for that command. A command with an unresolved shell or path
+inspection has status `unresolved`. A non-string value has status `invalid_command`.
+Other commands retain their results.
 
 Direct script inspection handles interpreter flags and their arguments, such as
 `python -W ignore app.py`, `node --require preload.js app.js`, and

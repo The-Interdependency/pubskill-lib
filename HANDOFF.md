@@ -104,6 +104,7 @@ python -c "import pubskill_lib"
     "dirty": false
   },
   "surfaces": [],
+  "package_scripts": {"source": "package.json", "manifest": "absent", "status": "not_applicable", "entries": null},
   "python_scripts": {"source": "pyproject.toml", "manifest": "absent", "status": "not_applicable", "entries": null},
   "findings": [
     {
@@ -120,7 +121,7 @@ python -c "import pubskill_lib"
 }
 ```
 
-Current inspectors include `python_scripts`. Earlier schema-v1 reports omit it.
+Current inspectors include `python_scripts` and `package_scripts`. Earlier schema-v1 reports may omit either field.
 See the Inspect CLI section in README.md for the manifest and per-command outcomes.
 
 `verified` defaults false. Absence of a finding is not health.

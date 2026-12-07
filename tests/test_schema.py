@@ -91,22 +91,23 @@ class SchemaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             schema.validate_document(document)
 
-    def test_python_scripts_known_zero_unknown_and_legacy(self):
+    def test_script_inspections_known_zero_unknown_and_legacy(self):
         document = schema.new_document("abc", "fixture")
-        self.assertNotIn("python_scripts", schema.validate_document(document))
-        for manifest, status, entries in (
-            ("absent", "not_applicable", None),
-            ("unreadable", "unresolved", None),
-            ("invalid", "unresolved", None),
-            ("parsed", "unresolved", None),
-            ("parsed", "inspected", {}),
-        ):
-            with self.subTest(manifest=manifest, status=status):
-                record = dict(source="pyproject.toml", manifest=manifest, status=status, entries=entries)
-                if status == "unresolved":
-                    record["reason"] = "declarations unavailable"
-                document["python_scripts"] = record
-                self.assertIs(schema.validate_document(document)["python_scripts"], record)
+        for field, source in (("python_scripts", "pyproject.toml"), ("package_scripts", "package.json")):
+            self.assertNotIn(field, schema.validate_document(document))
+            for manifest, status, entries in (
+                ("absent", "not_applicable", None),
+                ("unreadable", "unresolved", None),
+                ("invalid", "unresolved", None),
+                ("parsed", "unresolved", None),
+                ("parsed", "inspected", {}),
+            ):
+                with self.subTest(field=field, manifest=manifest, status=status):
+                    record = dict(source=source, manifest=manifest, status=status, entries=entries)
+                    if status == "unresolved":
+                        record["reason"] = "declarations unavailable"
+                    document[field] = record
+                    self.assertIs(schema.validate_document(document)[field], record)
 
     def test_python_scripts_preserves_individual_outcomes(self):
         entries = {
@@ -154,6 +155,23 @@ class SchemaTests(unittest.TestCase):
                 document["python_scripts"] = dict(
                     source="pyproject.toml", manifest="parsed", status="inspected", entries={"demo": bad}
                 )
+                schema.validate_document(document)
+
+    def test_package_scripts_records_only_declaration_outcomes(self):
+        document = schema.new_document("abc", "fixture")
+        entries = dict(build={"status": "declared"}, deploy={"status": "unresolved"}, broken={"status": "invalid_command"})
+        record = dict(source="package.json", manifest="parsed", status="inspected", entries=entries)
+        document["package_scripts"] = record
+        self.assertIs(schema.validate_document(document)["package_scripts"], record)
+        for bad in (
+            dict(record, source="pyproject.toml"),
+            dict(record, manifest="unreadable", status="unresolved", reason="read failed"),
+            dict(record, entries={"build": "declared"}),
+            dict(record, entries={"build": {"status": "function_declared"}}),
+            dict(record, entries={"build": {"status": "declared", "command": "raw command"}}),
+        ):
+            with self.subTest(record=bad), self.assertRaises(ValueError):
+                document["package_scripts"] = bad
                 schema.validate_document(document)
 
 

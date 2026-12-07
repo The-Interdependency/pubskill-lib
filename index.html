@@ -199,18 +199,15 @@
       parent.appendChild(card);
     }
 
-    function renderPythonScripts(check) {
-      add("h3", "Declared Python commands");
-      if (!check) {
-        add("p", "This report has no Python command inspection record.");
-        return;
-      }
+    function renderScripts(check, heading, field) {
+      if (!check || check.status === "not_applicable") return;
+      add("h3", heading);
       if (check.status !== "inspected") {
         add("p", `${check.source} (${check.manifest}). ${check.reason || check.status.replaceAll("_", " ")}`);
         return;
       }
       const entries = Object.entries(check.entries);
-      add("p", `${check.source} declares ${entries.length} console script${entries.length === 1 ? "" : "s"} in [project.scripts].`);
+      add("p", `${check.source} declares ${entries.length} script${entries.length === 1 ? "" : "s"} in ${field}.`);
       if (!entries.length) return;
       const list = add("ul", "");
       for (const [name, entry] of entries) {
@@ -234,7 +231,11 @@
       add("strong", "Scope", scope);
       add("p", "No target dependencies were installed. No target code or tests were executed. Runtime behavior was not verified.", scope);
       out.appendChild(scope);
-      renderPythonScripts(result.python_scripts);
+      renderScripts(result.python_scripts, "Declared Python commands", "[project.scripts]");
+      renderScripts(result.package_scripts, "Declared npm scripts", "scripts");
+      if (!result.python_scripts && !result.package_scripts) {
+        add("p", "This report has no command inspection records.", out, "meta");
+      }
 
       const findings = result.findings || [];
       add("h3", `${findings.length} static finding${findings.length === 1 ? "" : "s"}`);

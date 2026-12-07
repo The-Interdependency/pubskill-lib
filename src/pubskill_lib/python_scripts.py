@@ -8,6 +8,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
+from .manifests import read_manifest
 from .python_entrypoint import inspect_attribute
 from .schema import supported_script_source
 
@@ -17,28 +18,6 @@ DOTTED = r"\w+(?:\.\w+)*"
 REFERENCE = re.compile(
     rf"\s*({DOTTED})\s*:\s*({DOTTED})(?:\s*\[\s*[\w.-]+(?:\s*,\s*[\w.-]+)*\s*\])?\s*"
 )
-
-
-def _metadata(root):
-    """Read a regular, repository-local manifest without following external links."""
-    path = root / MANIFEST
-    try:
-        path.lstat()
-    except FileNotFoundError:
-        return "absent", None, None
-    except OSError:
-        return "unreadable", None, "cannot inspect the manifest path"
-    try:
-        path = path.resolve(strict=True)
-        if not path.is_relative_to(root) or not path.is_file():
-            return "unreadable", None, "manifest is not a regular file inside the repository"
-        with path.open("rb") as stream:
-            return "parsed", tomllib.load(stream), None
-    except (OSError, RuntimeError) as error:
-        # RecursionError from the TOML parser also exceeds this reader's scope.
-        return "unreadable", None, f"manifest could not be read ({type(error).__name__})"
-    except (ValueError, OverflowError) as error:
-        return "invalid", None, f"manifest is not valid UTF-8 TOML ({type(error).__name__})"
 
 
 def _source_stems(root, data, module):
@@ -185,11 +164,11 @@ def _script_table(project, sink):
 def inspect_python_scripts(root, sink, unresolved):
     """Return the acquisition outcome even if no entries could be enumerated."""
     root = root.resolve()
-    manifest, data, reason = _metadata(root)
-    result = {"source": MANIFEST, "manifest": manifest, "status": "unresolved", "entries": None}
+    result, data = read_manifest(root, MANIFEST, tomllib.load, "UTF-8 TOML")
+    manifest = result["manifest"]
     if manifest == "absent":
-        result["status"] = "not_applicable"
         return result
+    reason = result.get("reason")
     if manifest == "invalid":
         sink.add("deps", reason, MANIFEST)
     if manifest == "parsed":

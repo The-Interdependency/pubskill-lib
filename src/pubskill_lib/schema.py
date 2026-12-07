@@ -58,9 +58,7 @@ def supported_script_source(source):
             and not windows_path.anchor and ".." not in windows_path.parts)
 
 
-def _validate_script_entry(name, entry):
-    if not isinstance(name, str) or not isinstance(entry, dict):
-        raise ValueError("each python_scripts entry must map a command name to an object")
+def _validate_python_entry(name, entry):
     status = entry.get("status")
     if status not in ("function_declared", "attribute_absent", "module_source_absent", "unresolved", "invalid_target"):
         raise ValueError(f"unknown python_scripts entry status for {name!r}")
@@ -77,9 +75,14 @@ def _validate_script_entry(name, entry):
         raise ValueError(f"python_scripts entry {name!r} reason must be a string")
 
 
-def _validate_python_scripts(record):
-    if not isinstance(record, dict) or record.get("source") != "pyproject.toml":
-        raise ValueError("python_scripts must identify pyproject.toml")
+def _validate_package_entry(name, entry):
+    if set(entry) != {"status"} or entry["status"] not in ("declared", "unresolved", "invalid_command"):
+        raise ValueError(f"package_scripts entry {name!r} must contain its declaration status only")
+
+
+def _validate_script_inspection(record, field, source, validate_entry):
+    if not isinstance(record, dict) or record.get("source") != source:
+        raise ValueError(f"{field} must identify {source}")
     manifest, status = record.get("manifest"), record.get("status")
     allowed = {
         "absent": ("not_applicable",),
@@ -88,21 +91,23 @@ def _validate_python_scripts(record):
         "parsed": ("inspected", "unresolved"),
     }
     if not isinstance(manifest, str) or status not in allowed.get(manifest, ()):
-        raise ValueError("python_scripts manifest and inspection status are inconsistent")
+        raise ValueError(f"{field} manifest and inspection status are inconsistent")
     if "reason" in record and not isinstance(record["reason"], str):
-        raise ValueError("python_scripts reason must be a string")
+        raise ValueError(f"{field} reason must be a string")
     if status == "unresolved" and not record.get("reason", "").strip():
-        raise ValueError("unresolved python_scripts needs a reason")
+        raise ValueError(f"unresolved {field} needs a reason")
     if "entries" not in record:
-        raise ValueError("python_scripts needs an explicit entries field")
+        raise ValueError(f"{field} needs an explicit entries field")
     entries = record["entries"]
     if status == "inspected":
         if not isinstance(entries, dict):
-            raise ValueError("inspected python_scripts needs an object of entries")
+            raise ValueError(f"inspected {field} needs an object of entries")
         for name, entry in entries.items():
-            _validate_script_entry(name, entry)
+            if not isinstance(name, str) or not isinstance(entry, dict):
+                raise ValueError(f"each {field} entry must map a command name to an object")
+            validate_entry(name, entry)
     elif entries is not None:
-        raise ValueError("python_scripts entries must be null until declarations are inspected")
+        raise ValueError(f"{field} entries must be null until declarations are inspected")
 
 
 def validate_document(document):
@@ -125,6 +130,10 @@ def validate_document(document):
         validate_finding(finding)
     if not isinstance(document.get("hmmm"), list):
         raise ValueError("hmmm must be a list")
-    if "python_scripts" in document:
-        _validate_python_scripts(document["python_scripts"])
+    for field, source, validate_entry in (
+        ("python_scripts", "pyproject.toml", _validate_python_entry),
+        ("package_scripts", "package.json", _validate_package_entry),
+    ):
+        if field in document:
+            _validate_script_inspection(document[field], field, source, validate_entry)
     return document
