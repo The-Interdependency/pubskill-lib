@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .python_scripts import inspect_python_scripts
 from .readme_links import check_readme_links
 from .schema import new_document, validate_document
 
@@ -194,39 +195,6 @@ def _check_ci_workflows(target, sink):
             sink.add("ci", f"workflow {workflow.name} declares tests with only literal no-op run steps", location)
         elif state is None:
             sink.add("ci", f"test workflow {workflow.name} has steps outside static no-op inspection", location, "hmmm")
-
-
-def _module_exists(target, module):
-    relative = Path(*module.split("."))
-    candidates = (
-        target / "src" / relative.with_suffix(".py"),
-        target / "src" / relative / "__init__.py",
-        target / relative.with_suffix(".py"),
-        target / relative / "__init__.py",
-    )
-    return any(candidate.exists() for candidate in candidates)
-
-
-def _check_pyproject_scripts(target, sink):
-    pyproject = target / "pyproject.toml"
-    text = _read_text(pyproject)
-    if text is None:
-        return
-    try:
-        import tomllib
-        data = tomllib.loads(text)
-    except (ImportError, ValueError):
-        return
-    scripts = (data.get("project") or {}).get("scripts") or {}
-    for name in sorted(scripts):
-        entry = str(scripts[name])
-        module = entry.split(":", 1)[0].strip()
-        if module and not _module_exists(target, module):
-            sink.add(
-                "deps",
-                f"declared script {name} points to missing module {module}",
-                "pyproject.toml [project.scripts]",
-            )
 
 
 def _shell_segments(command, separators=";&|\n"):
@@ -541,14 +509,13 @@ def audit_path(target_path, source_pin=None):
         surfaces.append("ci")
         _check_ci_workflows(target, sink)
 
-    has_pyproject = (target / "pyproject.toml").exists()
+    scripts = inspect_python_scripts(target, sink, document["hmmm"])
+    document["python_scripts"] = scripts
     has_package = (target / "package.json").exists()
-    if has_pyproject or has_package:
+    if scripts["manifest"] != "absent" or has_package:
         surfaces.append("deps")
-        if has_pyproject:
-            _check_pyproject_scripts(target, sink)
-        if has_package:
-            _check_package_scripts(target, sink, document["hmmm"])
+    if has_package:
+        _check_package_scripts(target, sink, document["hmmm"])
 
     document["surfaces"] = surfaces
     document["findings"] = sink.finalize()

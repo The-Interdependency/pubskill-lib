@@ -104,6 +104,7 @@ python -c "import pubskill_lib"
     "dirty": false
   },
   "surfaces": [],
+  "python_scripts": {"source": "pyproject.toml", "manifest": "absent", "status": "not_applicable", "entries": null},
   "findings": [
     {
       "id": "F001",
@@ -119,6 +120,9 @@ python -c "import pubskill_lib"
 }
 ```
 
+Current inspectors include `python_scripts`. Earlier schema-v1 reports omit it.
+See the Inspect CLI section in README.md for the manifest and per-command outcomes.
+
 `verified` defaults false. Absence of a finding is not health.
 
 ## Step C — inspect CLI (no execute by default)
@@ -133,7 +137,7 @@ v0.2 inspect only:
 - record identity if `.git` exists, else `hmmm`
 - flag README links to missing local files or paths that escape the repository
 - flag workflows that claim tests but only `echo`/no-op
-- flag Python console scripts whose modules are missing
+- record acquisition of Python console-script declarations and inspect supported local module and function targets
 - flag direct local `package.json` script targets invoked by node/python/bash/sh when the referenced file is missing or escapes the repository
 - do not install target deps
 - do not run target tests

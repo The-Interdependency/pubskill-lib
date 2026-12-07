@@ -37,10 +37,18 @@ class ServiceBoundaryTests(unittest.TestCase):
                 self.assertFalse(service.valid_repo_url(value))
 
     def test_inspection_is_explicitly_static(self) -> None:
+        python_scripts = {
+            "source": "pyproject.toml",
+            "manifest": "invalid",
+            "status": "unresolved",
+            "entries": None,
+            "reason": "Invalid TOML",
+        }
         static_result = {
             "target": {"remote": "https://github.com/owner/repo", "commit": "abc"},
             "findings": [],
-            "hmmm": [],
+            "hmmm": ["Invalid TOML"],
+            "python_scripts": python_scripts,
         }
         with (
             patch.object(service.subprocess, "run") as run,
@@ -49,6 +57,7 @@ class ServiceBoundaryTests(unittest.TestCase):
             result = service.run_inspection("https://github.com/owner/repo")
 
         run.assert_called_once()
+        self.assertEqual(result["python_scripts"], python_scripts)
         scope = result["inspection_scope"]
         self.assertTrue(scope["static_only"])
         self.assertFalse(scope["executes_target_code"])

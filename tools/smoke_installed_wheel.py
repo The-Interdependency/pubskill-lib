@@ -23,6 +23,12 @@ def smoke(work: Path, source_pin: str) -> None:
     repo.mkdir()
     (repo / "README.md").write_text("[Guide](absent.md)\n", encoding="utf-8")
     (repo / "rule.py").write_text("def fits(used, limit):\n    return used <= limit\n", encoding="utf-8")
+    (repo / "commands.py").write_text("def main():\n    return 0\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "fixture"\nversion = "0.1"\n'
+        '[project.scripts]\nworks = "commands:main"\nbroken = "commands:missing"\n',
+        encoding="utf-8",
+    )
     run("git", "-C", repo, "init", "-q")
     run("git", "-C", repo, "add", ".")
     run("git", "-C", repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org",
@@ -34,6 +40,10 @@ def smoke(work: Path, source_pin: str) -> None:
     assert audit["source_pin"] == source_pin and audit["target"]["commit"] == revision
     assert any(f["class"] == "defect" and f["evidence"] == "README.md:1" and "absent.md" in f["claim"]
                for f in audit["findings"]), "inspector missed the seeded broken link"
+    check = audit["python_scripts"]
+    assert check["manifest"] == "parsed" and check["status"] == "inspected", check
+    assert check["entries"]["works"]["status"] == "function_declared", check
+    assert check["entries"]["broken"]["status"] == "attribute_absent", check
 
     exam = json.loads(run(scripts / "pubskill-examine", "--repo", repo, "--json"))
     assert Path(exam["root"]) == repo and "rule.py" in exam["ratios_missing"], exam

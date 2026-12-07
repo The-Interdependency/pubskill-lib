@@ -87,11 +87,31 @@ It writes:
 - test-named workflows whose direct run steps consist entirely of literal no-ops.
   Delegated actions and unsupported workflow or shell syntax in those workflows
   produce `hmmm` when the static inspector cannot establish that result
-- Python `pyproject.toml` console scripts whose modules are missing
+- Python console-script declarations, their source evidence, and any unresolved inspection
 - direct local `package.json` script targets whose referenced files are missing or escape the repository
 - findings classified as `defect`, `environment`, `external`, `policy`, or `hmmm`
 
 The inspector does **not** yet clone URLs, select remote commits, execute target tests, or repair the target. Those are later capabilities and must not be inferred from the schema.
+
+In current source, read `python_scripts` before interpreting an empty findings list.
+The `manifest` field records whether `pyproject.toml` was absent, unreadable,
+invalid, or parsed. With `status: inspected`, `entries` maps each command in
+the static `[project.scripts]` table to its declared target and inspection result.
+An empty object means zero static declarations. When the list could not be
+established, `entries` is null and `hmmm` explains the gap. A missing manifest
+has status `not_applicable`. Older reports omit the field.
+
+| Entry status | Evidence |
+|---|---|
+| `function_declared` | The referenced Python source declares the named function. |
+| `attribute_absent` | A bounded inspection of simple declarations rules out the requested attribute. |
+| `module_source_absent` | The inspected local Python source paths contain no matching module file. |
+| `invalid_target` | The declaration has an invalid name or target value. |
+| `unresolved` | The source layout, reference, or Python binding needs additional evidence. |
+
+The source check covers flat and `src/` layouts and supported setuptools package
+mappings. Its evidence identifies a file in the checkout. Wheel inclusion,
+installation, invocation and intended behavior each require a separate check. CLI exit 0 means the inspector wrote its report.
 
 For local Markdown heading links, the inspector recognizes plain ATX headings
 (`# Heading`), GitHub-style punctuation and duplicate numbering, and URL-encoded
