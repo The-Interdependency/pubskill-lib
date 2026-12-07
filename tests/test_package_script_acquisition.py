@@ -97,3 +97,22 @@ class PackageScriptAcquisitionTests(unittest.TestCase):
         self.assertTrue(any("absent.js" in claim for claim in claims))
         self.assertTrue(any("bad" in claim for claim in claims))
         self.assertTrue(all(not f["verified"] for f in report["findings"]))
+
+    def test_finding_ids_bind_known_failures_despite_an_unresolved_sibling_step(self):
+        self.write_manifest({"scripts": {"mixed": "node absent.js && $RUNNER", "later": "node present.js"}})
+        (self.root / "present.js").touch()
+        report = self.audit()
+        rows = report["package_scripts"]["entries"]
+        findings = {item["id"]: item for item in report["findings"]}
+        self.assertEqual(rows["later"], {"status": "declared", "finding_ids": []})
+        self.assertEqual(rows["mixed"]["status"], "unresolved")
+        finding_id, = rows["mixed"]["finding_ids"]
+        self.assertIn("absent.js", findings[finding_id]["claim"])
+
+    def test_large_json_numbers_do_not_hide_script_declarations(self):
+        digits = "9" * 4500
+        self.manifest.write_text('{"buildId":' + digits + ',"scripts":{"bad":' + digits + ',"check":"node absent.js"}}')
+        report = self.audit()
+        rows = report["package_scripts"]["entries"]
+        self.assertEqual(rows["bad"]["status"], "invalid_command")
+        self.assertEqual(len(rows["check"]["finding_ids"]), 1)

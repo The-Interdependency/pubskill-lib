@@ -85,9 +85,10 @@ class _Sink:
         self.items = []
 
     def add(self, surface, claim, evidence, klass="defect", owner="repository"):
+        finding_id = f"F{len(self.items) + 1:03d}"
         self.items.append(
             {
-                "id": None,
+                "id": finding_id,
                 "surface": surface,
                 "claim": claim,
                 "evidence": evidence,
@@ -96,11 +97,7 @@ class _Sink:
                 "verified": False,
             }
         )
-
-    def finalize(self):
-        for index, item in enumerate(self.items, 1):
-            item["id"] = f"F{index:03d}"
-        return self.items
+        return finding_id
 
 
 def _read_text(path):
@@ -445,7 +442,13 @@ def _read_package_json(stream):
     def invalid_constant(value):
         raise ValueError(f"{value} is outside JSON")
 
-    return json.loads(stream.read().decode("utf-8-sig"), parse_constant=invalid_constant)
+    # This reader needs the type of a numeric script value, never its magnitude.
+    # Skip conversion limits on unrelated metadata and keep numbers non-strings.
+    def number(_token):
+        return 0
+
+    return json.loads(stream.read().decode("utf-8-sig"), parse_int=number,
+                      parse_float=number, parse_constant=invalid_constant)
 
 
 def _check_package_scripts(target, sink, unresolved):
@@ -468,9 +471,11 @@ def _check_package_scripts(target, sink, unresolved):
 
     entries = {}
     for name, command in sorted(data.get("scripts", {}).items()):
+        finding_ids = []
+        entry = entries[name] = {"status": "declared", "finding_ids": finding_ids}
         if not isinstance(command, str):
-            entries[name] = {"status": "invalid_command"}
-            sink.add("deps", f"package script {name!r} must be a string", "package.json [scripts]")
+            entry["status"] = "invalid_command"
+            finding_ids.append(sink.add("deps", f"package script {name!r} must be a string", "package.json [scripts]"))
             continue
         script_unresolved = []
         for raw_path in _local_script_targets(command, script_unresolved):
@@ -483,7 +488,8 @@ def _check_package_scripts(target, sink, unresolved):
             try:
                 local.relative_to(target)
             except ValueError:
-                sink.add("deps", f"package script {name} escapes repository via {raw_path}", "package.json [scripts]")
+                finding_ids.append(sink.add("deps", f"package script {name} escapes repository via {raw_path}",
+                                            "package.json [scripts]"))
                 continue
             try:
                 exists = local.exists()
@@ -491,13 +497,12 @@ def _check_package_scripts(target, sink, unresolved):
                 script_unresolved.append(f"cannot inspect local file {raw_path!r}: {error}")
                 continue
             if not exists:
-                sink.add(
-                    "deps",
-                    f"package script {name} points to missing local file {raw_path}",
-                    "package.json [scripts]",
-                )
-        unresolved.extend(f"package script {name}: {item}" for item in script_unresolved)
-        entries[name] = {"status": "unresolved" if script_unresolved else "declared"}
+                finding_ids.append(sink.add(
+                    "deps", f"package script {name} points to missing local file {raw_path}", "package.json [scripts]"
+                ))
+        if script_unresolved:
+            entry["status"] = "unresolved"
+            unresolved.extend(f"package script {name}: {item}" for item in script_unresolved)
     result.update(status="inspected", entries=entries)
     return result
 
@@ -536,7 +541,7 @@ def audit_path(target_path, source_pin=None):
         surfaces.append("deps")
 
     document["surfaces"] = surfaces
-    document["findings"] = sink.finalize()
+    document["findings"] = sink.items
     validate_document(document)
     return document
 

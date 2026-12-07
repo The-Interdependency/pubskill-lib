@@ -157,22 +157,43 @@ class SchemaTests(unittest.TestCase):
                 )
                 schema.validate_document(document)
 
-    def test_package_scripts_records_only_declaration_outcomes(self):
+    def test_package_scripts_links_a_declaration_to_its_finding(self):
         document = schema.new_document("abc", "fixture")
-        entries = dict(build={"status": "declared"}, deploy={"status": "unresolved"}, broken={"status": "invalid_command"})
+        finding = dict(id="F002", surface="deps", claim="missing local file", evidence="package.json [scripts]",
+                       owner="repository", verified=False)
+        finding["class"] = "defect"
+        document["findings"] = [dict(finding, id="F001", surface="docs"), finding]
+        entries = {
+            "build": {"status": "declared", "finding_ids": ["F002"]},
+            "deploy": {"status": "unresolved", "finding_ids": []},
+            "broken": {"status": "invalid_command", "finding_ids": []},
+        }
         record = dict(source="package.json", manifest="parsed", status="inspected", entries=entries)
         document["package_scripts"] = record
-        self.assertIs(schema.validate_document(document)["package_scripts"], record)
+        report = schema.validate_document(document)
+        by_id = {item["id"]: item for item in report["findings"]}
+        build_ids = report["package_scripts"]["entries"]["build"]["finding_ids"]
+        self.assertEqual([by_id[key] for key in build_ids], [finding])
         for bad in (
             dict(record, source="pyproject.toml"),
             dict(record, manifest="unreadable", status="unresolved", reason="read failed"),
             dict(record, entries={"build": "declared"}),
-            dict(record, entries={"build": {"status": "function_declared"}}),
-            dict(record, entries={"build": {"status": "declared", "command": "raw command"}}),
+            dict(record, entries={"build": {"status": "declared"}}),
+            dict(record, entries={"build": dict(entries["build"], status="function_declared")}),
+            dict(record, entries={"build": dict(entries["build"], command="raw command")}),
         ):
             with self.subTest(record=bad), self.assertRaises(ValueError):
                 document["package_scripts"] = bad
                 schema.validate_document(document)
+        document["package_scripts"] = record
+        for ids in (None, "F002", [None], [["F002"]], ["F003"], ["F002", "F002"]):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                entries["build"]["finding_ids"] = ids
+                schema.validate_document(document)
+        entries["build"]["finding_ids"] = ["F002"]
+        document["findings"].append(finding)
+        with self.assertRaises(ValueError):
+            schema.validate_document(document)
 
 
 if __name__ == "__main__":

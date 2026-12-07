@@ -48,7 +48,7 @@ class ServiceBoundaryTests(unittest.TestCase):
             "source": "package.json",
             "manifest": "parsed",
             "status": "inspected",
-            "entries": {"build": {"status": "declared"}},
+            "entries": {"build": {"status": "declared", "finding_ids": []}},
         }
         static_result = {
             "target": {"remote": "https://github.com/owner/repo", "commit": "abc"},

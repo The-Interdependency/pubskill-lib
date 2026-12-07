@@ -125,7 +125,8 @@ unsupported anchor syntax produces `hmmm`. This check covers inline links from
 the root README.
 
 For npm, `declared` records a string command. A missing local target can still
-produce a finding for that command. A command with an unresolved shell or path
+produce a finding for that command. Each entry's `finding_ids` list links to its
+findings in this report. A command with an unresolved shell or path
 inspection has status `unresolved`. A non-string value has status `invalid_command`.
 Other commands retain their results.
 

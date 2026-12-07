@@ -4,6 +4,7 @@ The schema is a public contract. The CLI writes it and the fixture test
 compares against it. Absence of a finding is not health.
 """
 
+from collections import Counter
 from pathlib import PurePosixPath, PureWindowsPath
 
 SCHEMA_VERSION = 1
@@ -75,12 +76,18 @@ def _validate_python_entry(name, entry):
         raise ValueError(f"python_scripts entry {name!r} reason must be a string")
 
 
-def _validate_package_entry(name, entry):
-    if set(entry) != {"status"} or entry["status"] not in ("declared", "unresolved", "invalid_command"):
-        raise ValueError(f"package_scripts entry {name!r} must contain its declaration status only")
+def _validate_package_entry(name, entry, finding_id_counts):
+    if set(entry) != {"status", "finding_ids"} or entry["status"] not in ("declared", "unresolved", "invalid_command"):
+        raise ValueError(f"package_scripts entry {name!r} must contain a declaration status and finding_ids")
+    ids = entry["finding_ids"]
+    if not isinstance(ids, list) or any(not isinstance(key, str) or not key for key in ids):
+        raise ValueError(f"package_scripts entry {name!r} finding_ids must be an array of nonempty strings")
+    if len(set(ids)) != len(ids) or any(finding_id_counts[key] != 1 for key in ids):
+        raise ValueError(f"package_scripts entry {name!r} finding_ids must uniquely identify report findings")
 
 
-def _validate_script_inspection(record, field, source, validate_entry):
+def _script_entries(record, field, source):
+    """Validate manifest coverage before yielding declarations for their language-specific checks."""
     if not isinstance(record, dict) or record.get("source") != source:
         raise ValueError(f"{field} must identify {source}")
     manifest, status = record.get("manifest"), record.get("status")
@@ -105,7 +112,7 @@ def _validate_script_inspection(record, field, source, validate_entry):
         for name, entry in entries.items():
             if not isinstance(name, str) or not isinstance(entry, dict):
                 raise ValueError(f"each {field} entry must map a command name to an object")
-            validate_entry(name, entry)
+            yield name, entry
     elif entries is not None:
         raise ValueError(f"{field} entries must be null until declarations are inspected")
 
@@ -130,10 +137,11 @@ def validate_document(document):
         validate_finding(finding)
     if not isinstance(document.get("hmmm"), list):
         raise ValueError("hmmm must be a list")
-    for field, source, validate_entry in (
-        ("python_scripts", "pyproject.toml", _validate_python_entry),
-        ("package_scripts", "package.json", _validate_package_entry),
-    ):
-        if field in document:
-            _validate_script_inspection(document[field], field, source, validate_entry)
+    if "python_scripts" in document:
+        for name, entry in _script_entries(document["python_scripts"], "python_scripts", "pyproject.toml"):
+            _validate_python_entry(name, entry)
+    if "package_scripts" in document:
+        finding_id_counts = Counter(f["id"] for f in document["findings"] if isinstance(f["id"], str))
+        for name, entry in _script_entries(document["package_scripts"], "package_scripts", "package.json"):
+            _validate_package_entry(name, entry, finding_id_counts)
     return document
