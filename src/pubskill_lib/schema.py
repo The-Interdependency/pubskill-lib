@@ -4,6 +4,8 @@ The schema is a public contract. The CLI writes it and the fixture test
 compares against it. Absence of a finding is not health.
 """
 
+from pathlib import PurePosixPath, PureWindowsPath
+
 SCHEMA_VERSION = 1
 TOOL = "pubskill-lib"
 
@@ -47,6 +49,62 @@ def validate_finding(finding):
     return finding
 
 
+def supported_script_source(source):
+    if not isinstance(source, str):
+        return False
+    path = PurePosixPath(source)
+    windows_path = PureWindowsPath(source)
+    return (path.suffix == ".py" and not path.is_absolute()
+            and not windows_path.anchor and ".." not in windows_path.parts)
+
+
+def _validate_script_entry(name, entry):
+    if not isinstance(name, str) or not isinstance(entry, dict):
+        raise ValueError("each python_scripts entry must map a command name to an object")
+    status = entry.get("status")
+    if status not in ("function_declared", "attribute_absent", "module_source_absent", "unresolved", "invalid_target"):
+        raise ValueError(f"unknown python_scripts entry status for {name!r}")
+    if "target" not in entry or (entry["target"] is not None and not isinstance(entry["target"], str)):
+        raise ValueError(f"python_scripts entry {name!r} needs a target string or null")
+    if status in ("function_declared", "attribute_absent", "module_source_absent") and not entry["target"]:
+        raise ValueError(f"python_scripts entry {name!r} needs the declared target")
+    if "source" in entry:
+        if not supported_script_source(entry["source"]):
+            raise ValueError(f"python_scripts entry {name!r} source must be a repository-relative Python path")
+    elif status in ("function_declared", "attribute_absent"):
+        raise ValueError(f"python_scripts entry {name!r} needs the inspected source")
+    if "reason" in entry and not isinstance(entry["reason"], str):
+        raise ValueError(f"python_scripts entry {name!r} reason must be a string")
+
+
+def _validate_python_scripts(record):
+    if not isinstance(record, dict) or record.get("source") != "pyproject.toml":
+        raise ValueError("python_scripts must identify pyproject.toml")
+    manifest, status = record.get("manifest"), record.get("status")
+    allowed = {
+        "absent": ("not_applicable",),
+        "unreadable": ("unresolved",),
+        "invalid": ("unresolved",),
+        "parsed": ("inspected", "unresolved"),
+    }
+    if not isinstance(manifest, str) or status not in allowed.get(manifest, ()):
+        raise ValueError("python_scripts manifest and inspection status are inconsistent")
+    if "reason" in record and not isinstance(record["reason"], str):
+        raise ValueError("python_scripts reason must be a string")
+    if status == "unresolved" and not record.get("reason", "").strip():
+        raise ValueError("unresolved python_scripts needs a reason")
+    if "entries" not in record:
+        raise ValueError("python_scripts needs an explicit entries field")
+    entries = record["entries"]
+    if status == "inspected":
+        if not isinstance(entries, dict):
+            raise ValueError("inspected python_scripts needs an object of entries")
+        for name, entry in entries.items():
+            _validate_script_entry(name, entry)
+    elif entries is not None:
+        raise ValueError("python_scripts entries must be null until declarations are inspected")
+
+
 def validate_document(document):
     if not isinstance(document, dict):
         raise ValueError("document must be an object")
@@ -67,4 +125,6 @@ def validate_document(document):
         validate_finding(finding)
     if not isinstance(document.get("hmmm"), list):
         raise ValueError("hmmm must be a list")
+    if "python_scripts" in document:
+        _validate_python_scripts(document["python_scripts"])
     return document
