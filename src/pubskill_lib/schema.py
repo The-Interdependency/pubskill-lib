@@ -117,6 +117,68 @@ def _script_entries(record, field, source):
         raise ValueError(f"{field} entries must be null until declarations are inspected")
 
 
+def _graph_list(record, key):
+    if not isinstance(record, dict) or not isinstance(record.get(key), list):
+        raise ValueError(f"function_graphs needs a list for {key}")
+    return record[key]
+
+
+def _graph_text(record, key):
+    if not isinstance(record, dict) or not isinstance(record.get(key), str) or not record[key].strip():
+        raise ValueError(f"function_graphs needs a nonempty string for {key}")
+    return record[key]
+
+
+def _graph_path(value, *, allow_root=False):
+    # Graph paths use POSIX separators on every host. A backslash or colon
+    # may be part of a real source filename on a POSIX checkout.
+    if not isinstance(value, str) or not value or "\0" in value:
+        raise ValueError("function_graphs needs a repository-relative source path")
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or (not path.parts and not allow_root):
+        raise ValueError(f"invalid repository-relative graph path: {value!r}")
+    return value
+
+
+def _graph_location(record, *, gap=False):
+    if not isinstance(record, dict) or "line" not in record:
+        raise ValueError("function_graphs location needs a file and line")
+    line = record["line"]
+    if not (gap and line is None) and (type(line) is not int or line < 1):
+        raise ValueError("function_graphs source lines start at 1")
+    return _graph_path(record.get("file"), allow_root=gap and line is None)
+
+
+def _validate_function_graphs(graphs):
+    if not isinstance(graphs, dict):
+        raise ValueError("function_graphs must be an object")
+    coverage = graphs.get("coverage")
+    analyzed = {_graph_path(path) for path in _graph_list(coverage, "analyzed")}
+    if len(analyzed) != len(coverage["analyzed"]):
+        raise ValueError("function_graphs coverage repeats an analyzed source")
+    for gap in _graph_list(coverage, "unresolved"):
+        _graph_location(gap, gap=True)
+        _graph_text(gap, "reason")
+
+    functions = {}
+    for function in _graph_list(graphs, "functions"):
+        file = _graph_location(function)
+        identifier = _graph_text(function, "id")
+        if file not in analyzed or identifier in functions:
+            raise ValueError("function_graphs needs unique function IDs in analyzed files")
+        functions[identifier] = file
+
+    for graph_name, owner_key in (("consumes", "to"), ("emits", "from")):
+        for edge in _graph_list(graphs, graph_name):
+            file = _graph_location(edge)
+            for field in ("from", "to", "kind"):
+                _graph_text(edge, field)
+            if "expression" in edge:
+                _graph_text(edge, "expression")
+            if functions.get(edge[owner_key]) != file:
+                raise ValueError(f"{graph_name} edge must identify its owning function and source file")
+
+
 def validate_document(document):
     if not isinstance(document, dict):
         raise ValueError("document must be an object")
@@ -137,6 +199,8 @@ def validate_document(document):
         validate_finding(finding)
     if not isinstance(document.get("hmmm"), list):
         raise ValueError("hmmm must be a list")
+    if "function_graphs" in document:
+        _validate_function_graphs(document["function_graphs"])
     if "python_scripts" in document:
         for name, entry in _script_entries(document["python_scripts"], "python_scripts", "pyproject.toml"):
             _validate_python_entry(name, entry)

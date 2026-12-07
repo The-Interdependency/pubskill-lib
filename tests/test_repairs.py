@@ -417,7 +417,7 @@ class PackageScriptTests(unittest.TestCase):
                 json.dumps({"scripts": {"build": "node scripts/build.js"}}),
                 encoding="utf-8",
             )
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             findings = [f for f in document["findings"] if f["surface"] == "deps"]
             self.assertEqual(1, len(findings))
             self.assertIn("scripts/build.js", findings[0]["claim"])
@@ -431,7 +431,7 @@ class PackageScriptTests(unittest.TestCase):
                 json.dumps({"scripts": {"build": "node scripts/build.js"}}),
                 encoding="utf-8",
             )
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             self.assertFalse([f for f in document["findings"] if f["surface"] == "deps"])
 
     def test_interpreter_flags_do_not_hide_missing_local_script(self):
@@ -445,7 +445,7 @@ class PackageScriptTests(unittest.TestCase):
                 }}),
                 encoding="utf-8",
             )
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             claims = [f["claim"] for f in document["findings"] if f["surface"] == "deps"]
             self.assertTrue(any("missing.js" in claim for claim in claims))
             self.assertTrue(any("missing.py" in claim for claim in claims))
@@ -462,7 +462,7 @@ class PackageScriptTests(unittest.TestCase):
                 }}),
                 encoding="utf-8",
             )
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             self.assertFalse([f for f in document["findings"] if f["surface"] == "deps"])
 
     def test_absolute_local_package_script_reports_escape(self):
@@ -472,7 +472,7 @@ class PackageScriptTests(unittest.TestCase):
                 json.dumps({"scripts": {"build": "node /opt/project/build.js"}}),
                 encoding="utf-8",
             )
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             claims = [f["claim"] for f in document["findings"] if f["surface"] == "deps"]
             self.assertTrue(any("escapes repository via /opt/project/build.js" in claim for claim in claims))
 
@@ -529,7 +529,7 @@ class PackageScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "package.json").write_text(json.dumps({"scripts": {"url": "node https://example.invalid/missing.js"}}))
-            claims = [item["claim"] for item in audit.audit_path(root, "pin")["findings"] if item["surface"] == "deps"]
+            claims = [item["claim"] for item in audit.audit_path(root, "pin", metadata=True)["findings"] if item["surface"] == "deps"]
             self.assertTrue(any("missing local file https://example.invalid/missing.js" in claim for claim in claims), claims)
 
     def test_node_inspect_subcommand_and_malformed_urls(self):
@@ -545,7 +545,7 @@ class PackageScriptTests(unittest.TestCase):
                 "nul": "node --entry-url file:///tmp/%00.js",
                 "raw-nul": "node bad\u0000name.js",
             }}))
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             self.assertTrue(any("missing local file missing.js" in f["claim"] for f in document["findings"]))
             self.assertEqual(2, sum("NUL-containing" in item for item in document["hmmm"]))
 
@@ -561,7 +561,7 @@ class PackageScriptTests(unittest.TestCase):
                 "data": "node --entry-url 'data:text/javascript,console.log(1);'",
                 "quoted": "node --test-name-pattern 'unit|integration' missing.js",
             }}))
-            claims = [f["claim"] for f in audit.audit_path(root, "pin")["findings"] if f["surface"] == "deps"]
+            claims = [f["claim"] for f in audit.audit_path(root, "pin", metadata=True)["findings"] if f["surface"] == "deps"]
             self.assertEqual(2, len(claims))
             self.assertTrue(any("escapes repository via /definitely/missing.js" in claim for claim in claims))
             self.assertTrue(any("missing local file missing.js" in claim for claim in claims))
@@ -617,10 +617,10 @@ class PackageScriptTests(unittest.TestCase):
             root = Path(tmp)
             (root / "present.js").write_text("// ordinary name exists\n")
             (root / "package.json").write_text(json.dumps({"scripts": {"quoted": "node " + "'" + '\"present.js\"' + "'"}}))
-            claims = [finding["claim"] for finding in audit.audit_path(root, "pin")["findings"]]
+            claims = [finding["claim"] for finding in audit.audit_path(root, "pin", metadata=True)["findings"]]
             self.assertTrue(any('missing local file "present.js"' in claim for claim in claims), claims)
             (root / '\"present.js\"').write_text("// exact quote-named file exists\n")
-            self.assertFalse(any("missing local file" in finding["claim"] for finding in audit.audit_path(root, "pin")["findings"]))
+            self.assertFalse(any("missing local file" in finding["claim"] for finding in audit.audit_path(root, "pin", metadata=True)["findings"]))
 
     def test_exit_comments_paths_and_unresolved_shell_context(self):
         for command in ("python --help missing.py", "python -uV missing.py", "node --version missing.js", "bash --help missing.sh"):
@@ -639,7 +639,7 @@ class PackageScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "package.json").write_text("[]\n", encoding="utf-8")
-            document = audit.audit_path(root, "pin")
+            document = audit.audit_path(root, "pin", metadata=True)
             claims = [f["claim"] for f in document["findings"] if f["surface"] == "deps"]
             self.assertIn("package.json top level is not an object", claims)
 

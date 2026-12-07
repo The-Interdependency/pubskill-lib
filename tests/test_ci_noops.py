@@ -17,7 +17,7 @@ class WorkflowInspectionTests(unittest.TestCase):
                 f"name: {name}\non: [push]\n{headers}jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n"
                 + "".join(f"      {line}\n" for line in steps.splitlines())
             )
-            return [f["class"] for f in audit_path(root)["findings"] if f["surface"] == "ci"]
+            return [f["class"] for f in audit_path(root, metadata=True)["findings"] if f["surface"] == "ci"]
 
     def test_only_literal_noops_are_a_defect(self):
         steps = '- uses: actions/checkout@v4\n- name: Check code\n  run: echo "pytest"\n- run: true'

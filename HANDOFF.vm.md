@@ -79,7 +79,7 @@ steps_skipped: ...
 push: not performed | <url>
 verified_stamp_used: no
 commands:
-  python -m pubskill_lib.audit examples/neglected-repo --out artifacts/findings.json
+  python -m pubskill_lib.audit examples/neglected-repo --metadata --out artifacts/findings.json
 result: pass | fail
 hmmm: <unresolved>
 ```

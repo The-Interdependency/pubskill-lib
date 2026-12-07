@@ -38,6 +38,12 @@
     .support-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
     .boundary-note { margin-top: 1rem; }
     .scope-note { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: .7rem; }
+    .flow-graph { margin: 1rem 0; }
+    .flow-graph details { margin: .5rem 0 .5rem .7rem; }
+    .flow-graph summary, .flow-graph li { overflow-wrap: anywhere; }
+    .flow-graph summary { cursor: pointer; }
+    .flow-graph li { margin: .5rem 0; }
+    .flow-graph code, .flow-graph pre { white-space: pre-wrap; }
     details.hmmm { margin-top: 1rem; }
     details.hmmm summary { cursor: pointer; font-weight: 700; }
     details.hmmm li { margin: .55rem 0; }
@@ -77,8 +83,8 @@
         <article class="card choice-card" id="inspect-choice" aria-current="true">
           <p class="eyebrow">Inspection</p>
           <h2>Repository Inspection</h2>
-          <p class="question">What obvious repository defects and unresolved static boundaries can be found without executing it?</p>
-          <p>Free static inspection. It does not install dependencies, run tests, execute repository code, or verify runtime behavior.</p>
+          <p class="question">What does each function consume and emit?</p>
+          <p>Trace inputs and outputs in the source of a public repository.</p>
           <div class="actions"><button class="button" id="choose-inspect" type="button">Inspect</button></div>
         </article>
 
@@ -94,8 +100,8 @@
       <section class="product-panel" id="inspect-panel" aria-labelledby="inspect-title">
         <div class="page-head">
           <p class="eyebrow">Inspection</p>
-          <h2 id="inspect-title">Static evidence, without pretending it is runtime proof.</h2>
-          <p class="section-intro">The inspector checks repository identity and selected static surfaces such as broken local links, obvious CI no-ops, missing declared Python entry points, and directly referenced local script targets.</p>
+          <h2 id="inspect-title">Function dependency graphs</h2>
+          <p class="section-intro">Explore the inputs a function reads and the outputs it can produce. Each observed edge points to the source line that supports it.</p>
           <div class="support-row" aria-label="Supported Git hosts">
             <span class="status status-public">GitHub</span>
             <span class="status status-public">GitLab</span>
@@ -115,7 +121,7 @@
 
         <div class="hmmm boundary-note">
           <h3>hmmm — repository audit</h3>
-          <p>A true repository audit is not offered yet. It requires isolated execution of applicable repository gates plus reproducible receipts. Static inspection remains useful, but it is not that.</p>
+          <p>Unsupported source and unresolved calls appear in the report. Runtime behavior requires separate execution evidence.</p>
         </div>
 
         <div id="status" role="status" aria-live="polite"></div>
@@ -225,17 +231,108 @@
       }
     }
 
+    function sourceLocation(parent, checkout, file, line) {
+      const label = line > 0 ? `${file}:${line}` : file;
+      const text = () => add("span", label, parent, "meta");
+      if (!checkout || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(checkout.commit)) return text();
+      let base;
+      try { base = new URL(checkout.url); } catch { return text(); }
+      if (base.protocol !== "https:" || base.username || base.password || base.port) return text();
+      const routes = {
+        "github.com": ["/blob/", "#L"],
+        "gitlab.com": ["/-/blob/", "#L"],
+        "bitbucket.org": ["/src/", "#lines-"],
+        "codeberg.org": ["/src/commit/", "#L"],
+        "git.sr.ht": ["/tree/", "#L"]
+      };
+      const route = Object.hasOwn(routes, base.hostname) && routes[base.hostname];
+      if (!route || file.split("/").some(part => !part || part === "." || part === "..")) return text();
+      let path;
+      try { path = file.split("/").map(encodeURIComponent).join("/"); } catch { return text(); }
+      const root = base.pathname.replace(/\/$/, "").replace(/\.git$/, "");
+      const item = base.hostname === "git.sr.ht" ? "/item/" : "/";
+      const link = add("a", label, parent, "meta");
+      link.href = `${base.origin}${root}${route[0]}${checkout.commit}${item}${path}${line > 0 ? route[1] + line : ""}`;
+      return link;
+    }
+
+    function expandable(parent, label, populate) {
+      const details = add("details", "", parent, "flow-graph");
+      add("summary", label, details);
+      function onOpen() {
+        if (!details.open) return;
+        details.removeEventListener("toggle", onOpen);
+        populate(details);
+      }
+      details.addEventListener("toggle", onOpen);
+      return details;
+    }
+
+    function renderFunctionGraphs(graphs, checkout) {
+      const { functions, coverage } = graphs;
+      const count = (n, label) => `${n} ${label}${n === 1 ? "" : "s"}`;
+      add("p", `${count(functions.length, "function")} · ${count(coverage.analyzed.length, "source file")} analyzed`, out, "meta");
+      for (const [title, edges, owner] of [
+        ["Consumes", graphs.consumes, "to"], ["Emits", graphs.emits, "from"]
+      ]) {
+        expandable(out, `${title} (${count(edges.length, "edge")})`, panel => {
+          const byFunction = new Map();
+          for (const edge of edges) {
+            if (!byFunction.has(edge[owner])) byFunction.set(edge[owner], []);
+            byFunction.get(edge[owner]).push(edge);
+          }
+          if (!functions.length) add("p", "No functions were identified in the analyzed source.", panel);
+          for (const fn of functions) {
+            const rows = byFunction.get(fn.id) || [];
+            expandable(panel, `${fn.id} (${rows.length})`, group => {
+              sourceLocation(group, checkout, fn.file, fn.line);
+              if (!rows.length) add("p", "No edges observed for this function in this graph.", group);
+              const list = add("ul", "", group);
+              for (const edge of rows) {
+                const row = add("li", "", list);
+                add("code", `${edge.from} → ${edge.to}`, row);
+                add("span", ` · ${edge.kind} · `, row, "meta");
+                sourceLocation(row, checkout, edge.file, edge.line);
+                if (edge.expression) add("pre", edge.expression, row, "meta");
+              }
+            });
+          }
+        });
+      }
+      if (coverage.excluded_directories?.length) {
+        expandable(out, `${coverage.excluded_directories.length} excluded director${coverage.excluded_directories.length === 1 ? "y" : "ies"}`, panel => {
+          const list = add("ul", "", panel);
+          for (const dir of coverage.excluded_directories) add("li", dir, list);
+        });
+      }
+      if (coverage.unresolved.length) {
+        expandable(out, `hmmm · ${count(coverage.unresolved.length, "unresolved source observation")}`, panel => {
+          const list = add("ul", "", panel);
+          for (const gap of coverage.unresolved) {
+            const row = add("li", "", list);
+            sourceLocation(row, checkout, gap.file, gap.line);
+            add("span", ` — ${gap.reason}`, row);
+          }
+        });
+      }
+    }
+
     function renderInspection(result) {
       clearResults();
       add("p", "static inspection", out, "eyebrow");
-      add("h2", result.target?.remote || "Repository");
-      add("p", `Commit: ${result.target?.commit || "unknown"}`, out, "meta");
+      const checkout = result.source_checkout;
+      add("h2", checkout?.url || result.target?.remote || "Repository");
+      add("p", `Commit: ${checkout?.commit || result.target?.commit || "unknown"}`, out, "meta");
 
       const scope = document.createElement("section");
       scope.className = "scope-note";
       add("strong", "Scope", scope);
       add("p", "No target dependencies were installed. No target code or tests were executed. Runtime behavior was not verified.", scope);
       out.appendChild(scope);
+      if (result.function_graphs) {
+        renderFunctionGraphs(result.function_graphs, checkout);
+        return;
+      }
       renderScripts(result.python_scripts, "pyproject.toml", "Declared Python commands", "[project.scripts]");
       renderScripts(result.package_scripts, "package.json", "Declared npm scripts", "scripts");
 

@@ -3,8 +3,8 @@
 Usage:
     python -m pubskill_lib.audit PATH --out findings.json
 
-v0.2 inspect only: read declared files, record identity, and flag evidenced
-repository defects. It never installs target dependencies or runs target tests.
+Inspect function bodies by default. --metadata selects declaration and repository
+checks. Neither mode executes the target's code.
 """
 
 import argparse
@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .function_graphs import MAX_FILE_BYTES, MAX_TOTAL_BYTES, collect_graphs
 from .manifests import read_manifest
 from .python_scripts import inspect_python_scripts
 from .readme_links import check_readme_links
@@ -513,10 +514,22 @@ def _read_source_pin():
     return data["commit"]
 
 
-def audit_path(target_path, source_pin=None):
+def audit_path(target_path, source_pin=None, *, metadata=False,
+               max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES):
     target = Path(target_path)
     source_pin = source_pin or _read_source_pin()
     document = new_document(source_pin, target_path)
+
+    if not metadata:
+        graphs = collect_graphs(target, max_file_bytes, max_total_bytes)
+        document["function_graphs"] = graphs
+        document["target"]["dirty"] = None  # Source analysis does not query Git.
+        document["surfaces"] = ["source"]
+        gaps = len(graphs["coverage"]["unresolved"])
+        if gaps:
+            document["hmmm"].append(f"{gaps} unresolved source observations; see function_graphs.coverage.unresolved")
+        validate_document(document)
+        return document
 
     identity = _git_identity(target)
     if identity is None:
@@ -550,6 +563,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m pubskill_lib.audit")
     parser.add_argument("path", help="local repository path to inspect")
     parser.add_argument("--out", required=True, help="findings.json output path")
+    parser.add_argument("--metadata", action="store_true", help="inspect manifests, README links, CI and Git identity")
+    parser.add_argument("--max-file-bytes", type=int, default=MAX_FILE_BYTES, help="per-source read limit")
+    parser.add_argument("--max-total-bytes", type=int, default=MAX_TOTAL_BYTES, help="aggregate source read limit")
     args = parser.parse_args(argv)
 
     target = Path(args.path)
@@ -558,7 +574,8 @@ def main(argv=None):
         return 3
 
     try:
-        document = audit_path(target)
+        document = audit_path(target, metadata=args.metadata, max_file_bytes=args.max_file_bytes,
+                              max_total_bytes=args.max_total_bytes)
     except Exception as exc:
         print(f"pubskill_lib.audit: tool failure: {exc}", file=sys.stderr)
         return 3
@@ -571,7 +588,13 @@ def main(argv=None):
         print(f"pubskill_lib.audit: cannot write --out: {exc}", file=sys.stderr)
         return 3
 
-    print(f"pubskill_lib.audit: wrote {out} ({len(document['findings'])} findings)")
+    if args.metadata:
+        summary = f"{len(document['findings'])} findings"
+    else:
+        graphs = document["function_graphs"]
+        summary = (f"{len(graphs['functions'])} functions, {len(graphs['consumes'])} consumes edges, "
+                   f"{len(graphs['emits'])} emits edges, {len(graphs['coverage']['unresolved'])} unresolved")
+    print(f"pubskill_lib.audit: wrote {out} ({summary})")
     return 0
 
 

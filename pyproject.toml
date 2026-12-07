@@ -21,7 +21,7 @@ package-dir = {"pubskill_lib" = "src/pubskill_lib", "pubskill_lib._projector" = 
 include-package-data = false
 
 [tool.setuptools.package-data]
-pubskill_lib = ["_source.json"]
+pubskill_lib = ["_source.json", "javascript_flow.cjs"]
 "pubskill_lib._projector" = [
     "msdmd/module_projection.py",
     "msdmd/module-projection.schema.json",

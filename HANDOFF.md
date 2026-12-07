@@ -90,7 +90,7 @@ python -c "import pubskill_lib"
 
 ## Step B — findings schema
 
-`findings.json` shape:
+Metadata-mode `findings.json` shape:
 
 ```json
 {
@@ -121,7 +121,7 @@ python -c "import pubskill_lib"
 }
 ```
 
-Current inspectors include `python_scripts` and `package_scripts`. Earlier schema-v1 reports may omit either field.
+Metadata-mode reports include `python_scripts` and `package_scripts`. Earlier schema-v1 reports may omit either field.
 See the Inspect CLI section in README.md for the manifest and per-command outcomes.
 
 `verified` defaults false. Absence of a finding is not health.
@@ -129,10 +129,13 @@ See the Inspect CLI section in README.md for the manifest and per-command outcom
 ## Step C — inspect CLI (no execute by default)
 
 ```bash
-python -m pubskill_lib.audit PATH --out findings.json
+python -m pubskill_lib.audit PATH --out graph.json
+python -m pubskill_lib.audit PATH --metadata --out findings.json
 ```
 
-v0.2 inspect only:
+The default report carries `function_graphs.consumes`, `function_graphs.emits`, functions and source coverage.
+
+The metadata mode checks the following surfaces.
 
 - read README, `pyproject.toml`, `package.json`, and `.github/workflows/*`
 - record identity if `.git` exists, else `hmmm`
@@ -158,7 +161,7 @@ Write `expected-findings.json` from the CLI output, then lock it.
 Acceptance:
 
 ```bash
-python -m pubskill_lib.audit examples/neglected-repo --out /tmp/out.json
+python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/out.json
 ```
 
 Compare on `id`, `class`, and `surface`.
@@ -174,7 +177,7 @@ From skill-lib at the SOURCE.md SHA, copy the exact public slice listed in `SOUR
 ```bash
 python -m pip install -e .
 python -m unittest discover -s tests
-python -m pubskill_lib.audit examples/neglected-repo --out /tmp/out.json
+python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/out.json
 ```
 
 CI runs this gate on Python 3.11 and 3.12. The VM does not push unless `PUSH=1`.

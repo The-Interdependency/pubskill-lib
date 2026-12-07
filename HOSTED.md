@@ -9,7 +9,7 @@ The hosted surface at `https://pubskill.interdependentway.org/` exposes two trut
 
 Hosted inspection is **free**.
 
-It clones one supported public HTTPS Git repository and runs the existing static inspector. The inspector may report repository identity, broken local README links, obvious CI no-ops, missing declared Python entry points, and directly referenced local script targets that are missing or escape the repository.
+It clones one supported public HTTPS Git repository and runs the existing static inspector. The default report shows separate function consumption and emission graphs with source locations, the files examined and unresolved operations. Source links use the revision from the transport checkout. The container includes the JavaScript/TypeScript parser as well as the Python reader. Manifest and README checks are available in the local CLI with `--metadata`.
 
 The hosted inspector does **not** install target dependencies, execute target repository code, run target tests, reproduce builds, inspect runtime behavior, or establish deployment health. A clean inspection result is therefore not a health certificate.
 
