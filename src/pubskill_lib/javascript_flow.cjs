@@ -241,8 +241,8 @@ function analyze(fn, id) {
       const globalConsole = ts.isPropertyAccessExpression(ref) && ts.isIdentifier(ref.expression) &&
         ref.expression.text === "console" && !checker.getSymbolAtLocation(ref.expression);
       if (globalConsole && ["log", "info", "warn", "error"].includes(ref.name.text)) {
-        const stream = ["warn", "error"].includes(ref.name.text) ? "stream:stderr" : "stream:stdout";
-        events.push(["emit", id, stream, "write", file, line(n), n.arguments.map(expression).join(", ")]);
+        const stream = ["warn", "error"].includes(ref.name.text) ? "stdio:stderr" : "stdio:stdout";
+        emit(stream, "write", n, n);
       } else {
         const source = n.getSourceFile();
         const start = source.getLineAndCharacterOfPosition(n.getStart());

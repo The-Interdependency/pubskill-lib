@@ -44,6 +44,18 @@ class JavaScriptFlowTests(unittest.TestCase):
         except (ValueError, OSError) as exc:
             raise unittest.SkipTest(str(exc))
 
+    def test_zero_argument_console_call_preserves_complete_report(self):
+        from pubskill_lib.audit import audit_path
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "console.js").write_text("export function newline() { console.log() }")
+            (root / "writer.py").write_text("def send(): print('hello')")
+            graph = audit_path(root)["function_graphs"]
+        stdout = {edge["expression"] for edge in graph["emits"] if edge["to"] == "stdio:stdout"}
+        self.assertEqual(stdout, {"console.log()", "print('hello')"})
+        self.assertEqual(graph["coverage"]["unresolved"], [])
+
     def test_cross_file_actual_reads_arguments_result_effects_and_unused_return(self):
         events = inspect({
             "lib.ts": "export const inc = (v: number) => v + 1",
@@ -57,7 +69,7 @@ class JavaScriptFlowTests(unittest.TestCase):
         result_reads = [e[5] for e in events if e[:4] == ("consume", "main.ts::run", "lib.ts::inc#return", "call_result")]
         self.assertEqual(result_reads, [5])
         self.assertIn(("emit", "lib.ts::inc", "lib.ts::inc#return", "return", "lib.ts", 1, "v + 1"), events)
-        self.assertIn(("emit", "main.ts::run", "stream:stdout", "write", "main.ts", 4, "input"), events)
+        self.assertIn(("emit", "main.ts::run", "stdio:stdout", "write", "main.ts", 4, "console.log(input)"), events)
 
     def test_independent_graph_changes_and_metadata_invariance(self):
         def read(body):
