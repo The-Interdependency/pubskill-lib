@@ -19,20 +19,32 @@ _LINK = re.compile(
     r"""(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)"""
 )
 _HTML = re.compile(r"</?[A-Za-z][\w-]*(?:[\s/>]|$)")
+# CommonMark block tags (type 6) may interrupt a paragraph. Other tags only
+# introduce a type 7 block when the complete tag stands alone outside a paragraph.
+_BLOCK_TAG = re.compile(
+    r"</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|"
+    r"details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|"
+    r"head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|"
+    r"p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=\s|/?>|$)", re.I,
+)
+_TAG_NAME = r"[A-Za-z][A-Za-z0-9-]*"
+_ATTRIBUTE = r"""[ \t]+[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:'[^']*'|"[^"]*"|[^\s"'`=<>]+))?"""
+_WHOLE_TAG = re.compile(rf"(?:<{_TAG_NAME}(?:{_ATTRIBUTE})*[ \t]*/?>|</{_TAG_NAME}[ \t]*>)[ \t]*")
 _NESTED = re.compile(r"^\s*(?:(?:>\s*|(?:[-+*]|\d+[.)])\s+))+[ \t]*(?:#{1,6}(?:\s|$)|`{3}|~{3}|=+\s*$|-+\s*$)")
 
 
 def _lines(text):
     """Yield Markdown outside literal blocks. None marks a region with unknown anchors."""
     fence = raw_end = ""
-    comment = frontmatter = html_block = False
-    for number, line in enumerate(text.splitlines(), 1):
-        if number == 1 and line.rstrip() == "---":
-            frontmatter = True
-            yield number, None
-            continue
-        if frontmatter:
-            frontmatter = line.rstrip() not in {"---", "..."}
+    comment = html_block = False
+    lines = text.splitlines()
+    frontmatter_end = 0
+    if lines and lines[0].rstrip() == "---":
+        frontmatter_end = next((i for i, s in enumerate(lines[1:], 2) if s.rstrip() in {"---", "..."}), 0)
+    for number, line in enumerate(lines, 1):
+        if number <= frontmatter_end:
+            if number == 1:
+                yield number, None
             continue
         if raw_end:
             if raw_end in line.lower():
@@ -61,10 +73,11 @@ def _lines(text):
                     raw_end = "?>"
                 elif start.startswith("<!") and not start.startswith("<!--"):
                     raw_end = ">"
-                elif _HTML.match(start):
-                    # Block tags such as div and table end at a blank line,
-                    # even if their closing tag was on an earlier line.
+                elif _BLOCK_TAG.match(start):
                     html_block = True
+                elif _WHOLE_TAG.fullmatch(start):
+                    previous = lines[number - 2] if number > 1 else ""
+                    html_block = not previous.strip() or bool(_HEADING.match(previous) or _FENCE.match(previous))
                 if raw_end or html_block:
                     if raw_end and raw_end in line.lower():
                         raw_end = ""

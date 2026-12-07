@@ -73,6 +73,24 @@ class ReadmeAnchorTests(unittest.TestCase):
         )
         self.assertEqual(self.findings(), [("defect", "README.md:6")])
 
+    def test_indented_list_heading_is_unresolved_but_plain_absence_is_definite(self):
+        self.readme.write_text("[detail](#details)\n\n1. Parent\n\n    ## Details\n")
+        self.assertEqual(self.findings(), [("hmmm", "README.md:1")])
+        self.readme.write_text("[detail](#details)\n\n## Different heading\n")
+        self.assertEqual(self.findings(), [("defect", "README.md:1")])
+
+    def test_initial_thematic_break_and_inline_html_preserve_real_links(self):
+        for content, line in (
+            ("---\n\nTitle\n\n[Missing](gone.md)\n", 5),
+            ("<span>Note</span> [Missing](gone.md)\n", 1),
+            ("<span>Note</span>\n[Missing](gone.md)\n", 2),
+            ("Paragraph\n<span>\n[Missing](gone.md)\n", 3),
+            ("<span>\n[literal](absent.md)\n</span>\n\n[Missing](gone.md)\n", 5),
+        ):
+            with self.subTest(content=content):
+                self.readme.write_text(content)
+                self.assertEqual(self.findings(), [("defect", f"README.md:{line}")])
+
     def test_same_heading_is_clean_then_deleted_heading_fails(self):
         self.readme.write_text("[how](guide.md#next-step)\n")
         guide = self.root / "guide.md"
