@@ -55,6 +55,24 @@ class ReadmeAnchorTests(unittest.TestCase):
         (self.root / "report.txt").write_text("Heading\n")
         self.assertEqual(self.findings(), [("hmmm", "README.md:1")] * 4)
 
+    def test_positive_witness_in_mixed_markdown_and_ambiguous_absence(self):
+        anchors = ["real-heading", "yaml-comment", "fenced", "pre", "inside-div",
+                   "after-close", "indented", "rich", "absent"]
+        self.readme.write_text("".join(f"[select](guide.md#{name})\n" for name in anchors))
+        (self.root / "guide.md").write_text(
+            "---\n# YAML comment\ndescription: sample\n---\n\n"
+            "```md\n# Fenced\n```\n\n<pre>\n# Pre\n</pre>\n\n"
+            "<div>\n# Inside div\n</div>\n# After close\n\n"
+            "    # Indented\n\n## **Rich**\n## Real heading\n"
+        )
+        self.assertEqual(self.findings(), [("hmmm", f"README.md:{i}") for i in range(2, 10)])
+
+    def test_block_html_ignores_literal_links_until_blank_line(self):
+        self.readme.write_text(
+            "<div>\n[literal](absent.md)\n</div>\n[still literal](gone.md)\n\n[real](broken.md)\n"
+        )
+        self.assertEqual(self.findings(), [("defect", "README.md:6")])
+
     def test_same_heading_is_clean_then_deleted_heading_fails(self):
         self.readme.write_text("[how](guide.md#next-step)\n")
         guide = self.root / "guide.md"

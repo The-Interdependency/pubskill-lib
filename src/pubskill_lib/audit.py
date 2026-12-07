@@ -141,7 +141,9 @@ def _ci_noop_state(text):
         if indent == 0:
             in_jobs = line == "jobs:"
             in_steps = False
-            if line.startswith(("defaults:", "env:", "jobs:")) and not in_jobs:
+            # Unknown, quoted and merged root keys may supply a custom shell.
+            # Prove only the ordinary triggers, name and explicit jobs map.
+            if not in_jobs and not re.match(r"^(?:name|on):(?:\s|$)", line):
                 uncertain = True
             continue
         if not in_jobs:

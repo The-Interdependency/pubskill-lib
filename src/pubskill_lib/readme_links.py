@@ -23,10 +23,24 @@ _NESTED = re.compile(r"^\s*(?:(?:>\s*|(?:[-+*]|\d+[.)])\s+))+[ \t]*(?:#{1,6}(?:\
 
 
 def _lines(text):
-    """Yield source line numbers outside fenced code, indentation and HTML comments."""
-    fence = ""
-    comment = False
+    """Yield Markdown outside literal blocks. None marks a region with unknown anchors."""
+    fence = raw_end = ""
+    comment = frontmatter = html_block = False
     for number, line in enumerate(text.splitlines(), 1):
+        if number == 1 and line.rstrip() == "---":
+            frontmatter = True
+            yield number, None
+            continue
+        if frontmatter:
+            frontmatter = line.rstrip() not in {"---", "..."}
+            continue
+        if raw_end:
+            if raw_end in line.lower():
+                raw_end = ""
+            continue
+        if html_block:
+            html_block = bool(line.strip())
+            continue
         match = _FENCE.match(line)
         if fence:
             if match and match[1].startswith(fence) and not match[2].strip():
@@ -35,6 +49,28 @@ def _lines(text):
         if not comment and match and not (match[1][0] == "`" and "`" in match[2]):
             fence = match[1]
             continue
+        if not comment:
+            start = line.lstrip(" ")
+            if len(line) - len(start) <= 3:
+                block = _RAW_BLOCK.match(line)
+                if block:
+                    raw_end = f"</{block[1].lower()}>"
+                elif start.startswith("<![CDATA["):
+                    raw_end = "]]>"
+                elif start.startswith("<?"):
+                    raw_end = "?>"
+                elif start.startswith("<!") and not start.startswith("<!--"):
+                    raw_end = ">"
+                elif _HTML.match(start):
+                    # Block tags such as div and table end at a blank line,
+                    # even if their closing tag was on an earlier line.
+                    html_block = True
+                if raw_end or html_block:
+                    if raw_end and raw_end in line.lower():
+                        raw_end = ""
+                    yield number, None
+                    continue
+        original = line
         visible = []
         while line:
             marker = "-->" if comment else "<!--"
@@ -46,24 +82,19 @@ def _lines(text):
             comment = not comment
             line = after
         line = "".join(visible)
-        if not line.startswith(("    ", "\t")):
+        if line.lstrip().startswith("#") and (original != line or line.startswith(("    ", "\t"))):
+            # Formatting removed from the source can change block ownership.
+            yield number, None
+        elif not line.startswith(("    ", "\t")):
             yield number, line
 
 
 def _link_lines(text):
     """Inspect inline links outside literal HTML and single- or multiline code spans."""
     lines = [""] * len(text.splitlines())
-    raw_end = ""
     for number, line in _lines(text):
-        if not raw_end:
-            block = _RAW_BLOCK.match(line)
-            if block:
-                raw_end = f"</{block[1].lower()}>"
-        if raw_end:
-            if raw_end in line.lower():
-                raw_end = ""
-            continue
-        lines[number - 1] = line
+        if line is not None:
+            lines[number - 1] = line
     # Blank lines separate Markdown paragraphs. Preserve positions so every
     # finding still identifies the line that contains the original link.
     content = "\n".join(lines)
@@ -73,32 +104,35 @@ def _link_lines(text):
 
 
 def _headings(path):
-    """Return a complete plain ATX anchor set, or None for unsupported targets."""
+    """Return positively witnessed anchors and whether missing ones can be ruled out."""
     if path.suffix.lower() not in {".md", ".markdown"} or not path.is_file():
-        return None
+        return {}, False
     try:
         content = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
-        return None
+        return {}, False
     anchors = {}  # Next candidate suffix for each occupied slug.
+    complete = True
     for _, line in _lines(content):
-        if _HTML.search(line) or _SETEXT.match(line) or _NESTED.match(line) or "[^" in line:
-            return None
+        if line is None or _HTML.search(line) or _SETEXT.match(line) or _NESTED.match(line) or "[^" in line:
+            complete = False
+            continue
         match = _HEADING.match(line)
         if not match:
             continue
         title = re.sub(r"[ \t]+#+[ \t]*$", "", match[1]).strip()
         if not title:
             continue
-        if not _PLAIN.fullmatch(title) or re.search(r"(?<!\w)_|_(?!\w)|&(?:#|\w)", title):
-            return None
+        if line.startswith(" ") or not _PLAIN.fullmatch(title) or re.search(r"(?<!\w)_|_(?!\w)|&(?:#|\w)", title):
+            complete = False
+            continue
         slug = "".join(c for c in title.lower() if c.isalnum() or c in "_ -").replace(" ", "-")
         anchor = slug
         while anchor in anchors:
             anchors[slug] += 1
             anchor = f"{slug}-{anchors[slug]}"
         anchors[anchor] = 0
-    return anchors
+    return anchors, complete
 
 
 def check_readme_links(target, readmes, sink):
@@ -137,11 +171,11 @@ def check_readme_links(target, readmes, sink):
                 elif not resolved.exists():
                     sink.add("docs", f"README links to {dest}", where)
                 elif fragment:
-                    known = headings(resolved)
-                    if known is not None and fragment in known and not url.query:
+                    known, complete = headings(resolved)
+                    if fragment in known and not url.query:
                         continue
                     page_anchor = fragment.lower() in {"top", "readme"} or fragment.startswith("user-content-")
-                    if known is None or url.query or page_anchor:
+                    if not complete or url.query or page_anchor:
                         sink.add("docs", f"README anchor outside plain Markdown heading scope: {dest}", where, "hmmm")
                     else:
                         sink.add("docs", f"README links to missing heading: {dest}", where)

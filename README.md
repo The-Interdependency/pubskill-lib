@@ -95,9 +95,11 @@ The inspector does **not** yet clone URLs, select remote commits, execute target
 
 For local Markdown heading links, the inspector recognizes plain ATX headings
 (`# Heading`), GitHub-style punctuation and duplicate numbering, and URL-encoded
-paths and fragments. It skips fenced examples. Selectors that need a different
-renderer, including formatted or setext headings and HTML anchors, produce
-`hmmm`. This check covers inline links from the root README.
+paths and fragments. A plain heading can verify a link even when other headings
+in the same file use richer formatting. Fenced examples, frontmatter, and raw
+HTML blocks provide no heading evidence. An unmatched link in a file with
+unsupported anchor syntax produces `hmmm`. This check covers inline links from
+the root README.
 
 Direct script inspection handles interpreter flags and their arguments, such as
 `python -W ignore app.py`, `node --require preload.js app.js`, and

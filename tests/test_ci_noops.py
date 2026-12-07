@@ -8,13 +8,13 @@ from pubskill_lib.audit import audit_path
 
 
 class WorkflowInspectionTests(unittest.TestCase):
-    def findings(self, name, steps, filename="ci.yml"):
+    def findings(self, name, steps, filename="ci.yml", headers=""):
         with TemporaryDirectory() as workspace:
             root = Path(workspace)
             workflow = root / ".github" / "workflows" / filename
             workflow.parent.mkdir(parents=True)
             workflow.write_text(
-                f"name: {name}\non: [push]\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n"
+                f"name: {name}\non: [push]\n{headers}jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n"
                 + "".join(f"      {line}\n" for line in steps.splitlines())
             )
             return [f["class"] for f in audit_path(root)["findings"] if f["surface"] == "ci"]
@@ -32,6 +32,10 @@ class WorkflowInspectionTests(unittest.TestCase):
     def test_real_script_with_diagnostic_echo_is_not_noop(self):
         steps = "- run: echo starting\n- run: python tools/check_drift.py"
         self.assertEqual([], self.findings("tests", steps))
+
+    def test_quoted_root_shell_defaults_cannot_certify_a_literal_noop(self):
+        headers = '"defaults":\n  run:\n    shell: python {0}\n'
+        self.assertEqual(["hmmm"], self.findings("tests", "- run: echo placeholder", headers=headers))
 
     def test_delegation_dynamic_shell_and_unrecognized_shapes_stay_unresolved(self):
         for step in ("- uses: example/tests@main", "- run: echo $(python checker.py)",
