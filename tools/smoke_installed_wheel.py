@@ -37,7 +37,19 @@ def smoke(work: Path, source_pin: str) -> None:
     revision = run("git", "-C", repo, "rev-parse", "HEAD").strip()
 
     run(scripts / "pubskill-inspect", repo, "--out", "findings.json")
-    audit = json.loads((work / "findings.json").read_text(encoding="utf-8"))
+    report = json.loads((work / "findings.json").read_text(encoding="utf-8"))
+    graphs = report["function_graphs"]
+    fits, = (fn for fn in graphs["functions"] if fn["file"] == "rule.py")
+    assert fits["line"] == 1
+    assert {edge["from"] for edge in graphs["consumes"] if edge["to"] == fits["id"]} >= {
+        fits["id"] + "#param:used", fits["id"] + "#param:limit"
+    }
+    assert any(edge["from"] == fits["id"] and edge["to"] == fits["id"] + "#return"
+               for edge in graphs["emits"])
+    assert "python_scripts" not in report and "package_scripts" not in report
+
+    run(scripts / "pubskill-inspect", repo, "--metadata", "--out", "metadata.json")
+    audit = json.loads((work / "metadata.json").read_text(encoding="utf-8"))
     assert audit["source_pin"] == source_pin and audit["target"]["commit"] == revision
     assert any(f["class"] == "defect" and f["evidence"] == "README.md:1" and "absent.md" in f["claim"]
                for f in audit["findings"]), "inspector missed the seeded broken link"

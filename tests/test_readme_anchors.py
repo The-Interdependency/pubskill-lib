@@ -15,7 +15,7 @@ class ReadmeAnchorTests(unittest.TestCase):
         self.readme = self.root / "README.md"
 
     def findings(self):
-        return [(f["class"], f["evidence"]) for f in audit_path(self.root)["findings"]
+        return [(f["class"], f["evidence"]) for f in audit_path(self.root, metadata=True)["findings"]
                 if f["surface"] == "docs"]
 
     def test_files_fragments_duplicates_and_local_encoded_paths(self):

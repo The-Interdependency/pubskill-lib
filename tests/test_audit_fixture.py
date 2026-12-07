@@ -15,13 +15,13 @@ def _key(document):
 
 class AuditFixtureTests(unittest.TestCase):
     def test_fixture_findings_match_expected_on_id_class_surface(self):
-        document = audit.audit_path(FIXTURE, audit._read_source_pin())
+        document = audit.audit_path(FIXTURE, audit._read_source_pin(), metadata=True)
         schema.validate_document(document)
         expected = json.loads(EXPECTED.read_text(encoding="utf-8"))
         self.assertEqual(_key(document), _key(expected))
 
     def test_fixture_has_at_least_three_evidenced_defects(self):
-        document = audit.audit_path(FIXTURE, audit._read_source_pin())
+        document = audit.audit_path(FIXTURE, audit._read_source_pin(), metadata=True)
         defects = [f for f in document["findings"] if f["class"] == "defect"]
         self.assertGreaterEqual(len(defects), 3)
         for finding in defects:
@@ -29,12 +29,12 @@ class AuditFixtureTests(unittest.TestCase):
             self.assertFalse(finding["verified"])
 
     def test_fixture_covers_docs_ci_and_deps_surfaces(self):
-        document = audit.audit_path(FIXTURE, audit._read_source_pin())
+        document = audit.audit_path(FIXTURE, audit._read_source_pin(), metadata=True)
         surfaces = {f["surface"] for f in document["findings"]}
         self.assertTrue({"docs", "ci", "deps"}.issubset(surfaces))
 
     def test_fixture_identity_is_unresolved_hmmm(self):
-        document = audit.audit_path(FIXTURE, audit._read_source_pin())
+        document = audit.audit_path(FIXTURE, audit._read_source_pin(), metadata=True)
         self.assertEqual(document["target"]["commit"], "hmmm")
         self.assertEqual(document["target"]["remote"], "hmmm")
         self.assertTrue(

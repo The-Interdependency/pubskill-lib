@@ -17,13 +17,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Install the source parser outside the target checkout
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pubskill-parser" --ignore-scripts --no-audit --no-fund typescript@5.8.3
+          echo "PUBSKILL_TYPESCRIPT=$RUNNER_TEMP/pubskill-parser/node_modules/typescript/lib/typescript.js" >> "$GITHUB_ENV"
+          echo "PUBSKILL_NODE=$(command -v node)" >> "$GITHUB_ENV"
       - run: |
           python -m venv .venv
           . .venv/bin/activate
           python -m pip install -e .
           python -m pubskill_lib.fill --verify
           python -m unittest discover -s tests
-          python -m pubskill_lib.audit examples/neglected-repo --out /tmp/findings.json
+          python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/findings.json
           python .agents/skills/manifest/generate.py --root . --check
           python -m llms.build --root . --out llms.txt --check
           python -m pip wheel . --no-deps -w /tmp/pubskill-wheel
@@ -71,3 +76,23 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           /tmp/pubskill-wheel-venv/bin/python -I "$GITHUB_WORKSPACE/tools/smoke_installed_wheel.py" /tmp/pubskill-release-a/release-manifest.json
+  hosted-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Inspect JavaScript in the hosted image with network disabled
+        run: |
+          docker build -t pubskill-source .
+          docker run --rm -i --network none pubskill-source python - <<'PYTHON'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from pubskill_lib.audit import audit_path
+          with TemporaryDirectory() as repo:
+              Path(repo, "sample.js").write_text("export function halve(value) { return value / 2 }")
+              graph = audit_path(repo)["function_graphs"]
+              assert graph["coverage"]["analyzed"] == ["sample.js"], graph["coverage"]
+              assert graph["consumes"] and graph["emits"]
+          PYTHON

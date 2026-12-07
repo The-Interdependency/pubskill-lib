@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -36,36 +39,28 @@ class ServiceBoundaryTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertFalse(service.valid_repo_url(value))
 
-    def test_inspection_is_explicitly_static(self) -> None:
-        python_scripts = {
-            "source": "pyproject.toml",
-            "manifest": "invalid",
-            "status": "unresolved",
-            "entries": None,
-            "reason": "Invalid TOML",
-        }
-        package_scripts = {
-            "source": "package.json",
-            "manifest": "parsed",
-            "status": "inspected",
-            "entries": {"build": {"status": "declared", "finding_ids": []}},
-        }
-        static_result = {
-            "target": {"remote": "https://github.com/owner/repo", "commit": "abc"},
-            "findings": [],
-            "hmmm": ["Invalid TOML"],
-            "python_scripts": python_scripts,
-            "package_scripts": package_scripts,
-        }
-        with (
-            patch.object(service.subprocess, "run") as run,
-            patch.object(service, "audit_path", return_value=static_result),
-        ):
-            result = service.run_inspection("https://github.com/owner/repo")
+    def test_hosted_inspection_returns_source_graphs_bound_to_checkout(self) -> None:
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp, "fixture")
+            source.mkdir()
+            (source / "main.py").write_text("def same(value):\n    return value\n")
+            (source / "package.json").write_text("deliberately invalid")
+            subprocess.run(["git", "init", "-q", source], check=True)
+            subprocess.run(["git", "-C", source, "add", "."], check=True)
+            subprocess.run(["git", "-C", source, "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                            "commit", "-qm", "Source fixture"], check=True)
+            revision = subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True).strip()
+            # Exercise the real clone and analyzer using only a local transport.
+            with patch.object(service, "valid_repo_url", return_value=True):
+                result = service.run_inspection(str(source))
 
-        run.assert_called_once()
-        self.assertEqual(result["python_scripts"], python_scripts)
-        self.assertEqual(result["package_scripts"], package_scripts)
+        self.assertEqual(result["source_checkout"], {"url": str(source), "commit": revision})
+        graphs = result["function_graphs"]
+        function, = graphs["functions"]
+        self.assertEqual(function["file"], "main.py")
+        self.assertTrue(any(edge["to"] == function["id"] for edge in graphs["consumes"]))
+        self.assertTrue(any(edge["from"] == function["id"] for edge in graphs["emits"]))
+        self.assertNotIn("package_scripts", result)
         scope = result["inspection_scope"]
         self.assertTrue(scope["static_only"])
         self.assertFalse(scope["executes_target_code"])

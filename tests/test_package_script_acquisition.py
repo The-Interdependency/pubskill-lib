@@ -17,7 +17,7 @@ class PackageScriptAcquisitionTests(unittest.TestCase):
         self.manifest = self.root / "package.json"
 
     def audit(self):
-        return audit_path(self.root, "fixture")
+        return audit_path(self.root, "fixture", metadata=True)
 
     def write_manifest(self, value):
         self.manifest.write_text(json.dumps(value), encoding="utf-8")
@@ -82,7 +82,7 @@ class PackageScriptAcquisitionTests(unittest.TestCase):
         self.write_manifest({"scripts": {"probe": "python probe.py", "mixed": "node absent.js && $RUNNER",
                                          "bad": 7}})
         out = self.root.parent / "report.json"
-        cmd = subprocess.run([sys.executable, "-m", "pubskill_lib.audit", str(self.root), "--out", str(out)],
+        cmd = subprocess.run([sys.executable, "-m", "pubskill_lib.audit", str(self.root), "--metadata", "--out", str(out)],
                              capture_output=True, text=True)
         self.assertEqual(cmd.returncode, 0, cmd.stderr)
         self.assertFalse(marker.exists(), "inspector executed target code")

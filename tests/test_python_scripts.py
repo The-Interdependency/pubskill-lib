@@ -23,7 +23,7 @@ class PythonScriptsTests(unittest.TestCase):
         path.write_text(content, encoding="utf-8")
 
     def audit(self):
-        return audit_path(self.root, "fixture")
+        return audit_path(self.root, "fixture", metadata=True)
 
     def test_absent_manifest_and_zero_static_declarations(self):
         record = self.audit()["python_scripts"]

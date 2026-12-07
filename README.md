@@ -8,17 +8,20 @@ full agent skill catalog, MCP server and canonical MSDMD readers, start in
 
 ## Quickstart
 
-Install the verified wheel from [GitHub Releases](https://github.com/The-Interdependency/pubskill-lib/releases)
-in a Python 3.11+ environment, or install current source with
-`python -m pip install .` from a clone. This command works on both versions:
+From a current checkout in Python 3.11+, install and inspect a local repository:
 
 ```bash
-python -m pubskill_lib.audit /path/to/repository --out findings.json
+python -m pip install .
+pubskill-inspect /path/to/repository --out graph.json
 ```
+
+The report contains one graph of what each function consumes and a separate
+graph of what it emits. The published v0.2.0 wheel provides the earlier
+metadata inspector. The source graphs are available on the current source line.
 
 | Interface | Published [v0.2.0](https://github.com/The-Interdependency/pubskill-lib/releases/tag/v0.2.0) | 0.2.1 source |
 |---|---|---|
-| Static inspector | `pubskill-audit` | `pubskill-inspect` |
+| Inspect a checkout | `pubskill-audit` (metadata) | `pubskill-inspect` (source graphs), `--metadata` (metadata checks) |
 | Code and documentation examiner | `pubskill-examine` | `pubskill-examine` |
 | Locate a comparison in committed Python | Unavailable | `pubskill-locate` |
 | Generate a configured agent skill | Unavailable | `python -m pubskill_lib.fill` |
@@ -74,13 +77,62 @@ Checksums establish byte identity; they are not a signature or a blanket health 
 
 ## Inspect CLI
 
-`v0.2` inspects one **local repository path** without executing the target repository:
+The default audit reads function bodies from the selected checkout. It runs
+without Git, package manifests or project configuration. A function ID combines
+its repository-relative file and lexical name. Each graph edge cites its file
+and line.
+
+| Report field | Direction | Evidence |
+|---|---|---|
+| `function_graphs.consumes` | input → function | A parameter or external binding read by the body, a resolved call, or a callee result used by the caller. |
+| `function_graphs.emits` | function → output | A return, yield, argument supplied to a resolved callee, or supported write to state or a stream. |
+| `function_graphs.coverage` | | Files analyzed, skipped directories, and source locations where the reader needs more evidence. |
+
+For `def bump(amount, unused): return amount + 1`, the consumption graph
+contains `amount`. The emission graph contains the return expression
+`amount + 1`. A caller that uses this result consumes the same return endpoint.
+For a call whose target cannot be resolved, the call-site edges record the
+arguments presented and a result used by the caller. The source location
+identifies the call. Its destination and external effects stay unresolved.
+
+To look up the two sides of one function, use its ID from the report:
 
 ```bash
-python -m pubskill_lib.audit PATH --out findings.json
+jq --arg fn 'logic.py::bump' '.function_graphs | {
+  consumes: [.consumes[] | select(.to == $fn)],
+  emits: [.emits[] | select(.from == $fn)]
+}' graph.json
 ```
 
-It writes:
+These are static source observations. A branch may never run, a call may fail,
+and a dynamic receiver can require runtime evidence.
+
+Python uses the standard library. JavaScript and TypeScript use a trusted Node
+executable and the TypeScript 5.8.3 compiler. To enable the latter outside the
+hosted image, install the parser in an operator-controlled location:
+
+```bash
+npm install --prefix "$HOME/.local/share/pubskill-parser" --ignore-scripts typescript@5.8.3
+export PUBSKILL_TYPESCRIPT="$HOME/.local/share/pubskill-parser/node_modules/typescript/lib/typescript.js"
+export PUBSKILL_NODE="$(command -v node)"
+```
+
+The worker verifies the compiler digest, parses supplied source in memory and
+uses its own compiler settings. Missing readers, unresolved calls and unsupported
+source languages appear in coverage. Discovery uses filename extensions, skips
+VCS, dependency and cache directories, and leaves symlinks unread.
+`--max-file-bytes` (2 MiB) and `--max-total-bytes` (256 MiB) control the
+source read budget. A file over either limit gets a coverage entry.
+
+### Metadata checks
+
+To check repository declarations, select the metadata report explicitly:
+
+```bash
+pubskill-inspect PATH --metadata --out findings.json
+```
+
+This mode reports:
 
 - identity when the target contains `.git` (remote, commit, dirty state)
 - inline README links to missing local files, paths outside the repository, or missing headings in local Markdown files

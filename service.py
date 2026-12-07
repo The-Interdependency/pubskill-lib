@@ -3,9 +3,7 @@
 Usage: python service.py
 
 This service clones supported public Git repositories and runs pubskill's
-static inspector. It does not install target dependencies, execute target code
-or tests, or claim runtime verification. A true repository audit requires a
-separately isolated execution-and-receipt system and is not offered here yet.
+source-only function graph inspector. Source links use the cloned revision.
 """
 
 from __future__ import annotations
@@ -66,7 +64,12 @@ def run_inspection(repo_url):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        revision = subprocess.run(
+            ["git", "-C", target, "rev-parse", "--verify", "HEAD"],
+            check=True, capture_output=True, text=True, timeout=10,
+        ).stdout.strip()
         result = audit_path(target)
+        result["source_checkout"] = {"url": repo_url, "commit": revision}
         result["inspection_scope"] = {
             "static_only": True,
             "executes_target_code": False,
