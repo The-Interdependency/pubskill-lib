@@ -44,11 +44,18 @@ class ServiceBoundaryTests(unittest.TestCase):
             "entries": None,
             "reason": "Invalid TOML",
         }
+        package_scripts = {
+            "source": "package.json",
+            "manifest": "parsed",
+            "status": "inspected",
+            "entries": {"build": {"status": "declared", "finding_ids": []}},
+        }
         static_result = {
             "target": {"remote": "https://github.com/owner/repo", "commit": "abc"},
             "findings": [],
             "hmmm": ["Invalid TOML"],
             "python_scripts": python_scripts,
+            "package_scripts": package_scripts,
         }
         with (
             patch.object(service.subprocess, "run") as run,
@@ -58,6 +65,7 @@ class ServiceBoundaryTests(unittest.TestCase):
 
         run.assert_called_once()
         self.assertEqual(result["python_scripts"], python_scripts)
+        self.assertEqual(result["package_scripts"], package_scripts)
         scope = result["inspection_scope"]
         self.assertTrue(scope["static_only"])
         self.assertFalse(scope["executes_target_code"])

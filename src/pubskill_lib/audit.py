@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .manifests import read_manifest
 from .python_scripts import inspect_python_scripts
 from .readme_links import check_readme_links
 from .schema import new_document, validate_document
@@ -84,9 +85,10 @@ class _Sink:
         self.items = []
 
     def add(self, surface, claim, evidence, klass="defect", owner="repository"):
+        finding_id = f"F{len(self.items) + 1:03d}"
         self.items.append(
             {
-                "id": None,
+                "id": finding_id,
                 "surface": surface,
                 "claim": claim,
                 "evidence": evidence,
@@ -95,11 +97,7 @@ class _Sink:
                 "verified": False,
             }
         )
-
-    def finalize(self):
-        for index, item in enumerate(self.items, 1):
-            item["id"] = f"F{index:03d}"
-        return self.items
+        return finding_id
 
 
 def _read_text(path):
@@ -440,45 +438,73 @@ def _local_script_targets(command, unresolved=None):
             break
 
 
+def _read_package_json(stream):
+    def invalid_constant(value):
+        raise ValueError(f"{value} is outside JSON")
+
+    # This reader needs the type of a numeric script value, never its magnitude.
+    # Skip conversion limits on unrelated metadata and keep numbers non-strings.
+    def number(_token):
+        return 0
+
+    return json.loads(stream.read().decode("utf-8-sig"), parse_int=number,
+                      parse_float=number, parse_constant=invalid_constant)
+
+
 def _check_package_scripts(target, sink, unresolved):
-    package = target / "package.json"
-    text = _read_text(package)
-    if text is None:
-        return
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        sink.add("deps", "package.json is not valid JSON", "package.json")
-        return
-    if not isinstance(data, dict):
-        sink.add("deps", "package.json top level is not an object", "package.json")
-        return
-    scripts = data.get("scripts") or {}
-    if not isinstance(scripts, dict):
-        return
-    for name, command in sorted(scripts.items()):
+    target = target.resolve()
+    result, data = read_manifest(target, "package.json", _read_package_json, "UTF-8 JSON")
+    if result["manifest"] == "absent":
+        return result
+    reason = result.get("reason")
+    if result["manifest"] == "parsed":
+        if not isinstance(data, dict):
+            reason = "package.json top level is not an object"
+        elif not isinstance(data.get("scripts", {}), dict):
+            reason = "package.json scripts is not an object"
+    if reason is not None:
+        if result["manifest"] in ("parsed", "invalid"):
+            sink.add("deps", reason, "package.json")
+        result["reason"] = reason
+        unresolved.append(f"package.json [scripts]: {reason}")
+        return result
+
+    entries = {}
+    for name, command in sorted(data.get("scripts", {}).items()):
+        finding_ids = []
+        entry = entries[name] = {"status": "declared", "finding_ids": finding_ids}
         if not isinstance(command, str):
+            entry["status"] = "invalid_command"
+            finding_ids.append(sink.add("deps", f"package script {name!r} must be a string", "package.json [scripts]"))
             continue
         script_unresolved = []
         for raw_path in _local_script_targets(command, script_unresolved):
             try:
                 candidate = Path(raw_path)
                 local = candidate.resolve() if candidate.is_absolute() else (target / candidate).resolve()
-            except (ValueError, OSError) as error:
+            except (ValueError, OSError, RuntimeError) as error:
                 script_unresolved.append(f"unresolved local path {raw_path!r}: {error}")
                 continue
             try:
-                local.relative_to(target.resolve())
+                local.relative_to(target)
             except ValueError:
-                sink.add("deps", f"package script {name} escapes repository via {raw_path}", "package.json [scripts]")
+                finding_ids.append(sink.add("deps", f"package script {name} escapes repository via {raw_path}",
+                                            "package.json [scripts]"))
                 continue
-            if not local.exists():
-                sink.add(
-                    "deps",
-                    f"package script {name} points to missing local file {raw_path}",
-                    "package.json [scripts]",
-                )
-        unresolved.extend(f"package script {name}: {item}" for item in script_unresolved)
+            try:
+                exists = local.exists()
+            except OSError as error:
+                script_unresolved.append(f"cannot inspect local file {raw_path!r}: {error}")
+                continue
+            if not exists:
+                finding_ids.append(sink.add(
+                    "deps", f"package script {name} points to missing local file {raw_path}", "package.json [scripts]"
+                ))
+        if script_unresolved:
+            entry["status"] = "unresolved"
+            unresolved.extend(f"package script {name}: {item}" for item in script_unresolved)
+    result.update(status="inspected", entries=entries)
+    return result
 
 
 def _read_source_pin():
@@ -509,16 +535,13 @@ def audit_path(target_path, source_pin=None):
         surfaces.append("ci")
         _check_ci_workflows(target, sink)
 
-    scripts = inspect_python_scripts(target, sink, document["hmmm"])
-    document["python_scripts"] = scripts
-    has_package = (target / "package.json").exists()
-    if scripts["manifest"] != "absent" or has_package:
+    python_scripts = document["python_scripts"] = inspect_python_scripts(target, sink, document["hmmm"])
+    package_scripts = document["package_scripts"] = _check_package_scripts(target, sink, document["hmmm"])
+    if python_scripts["manifest"] != "absent" or package_scripts["manifest"] != "absent":
         surfaces.append("deps")
-    if has_package:
-        _check_package_scripts(target, sink, document["hmmm"])
 
     document["surfaces"] = surfaces
-    document["findings"] = sink.finalize()
+    document["findings"] = sink.items
     validate_document(document)
     return document
 
