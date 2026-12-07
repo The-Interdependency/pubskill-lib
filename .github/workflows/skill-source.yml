@@ -80,3 +80,27 @@ jobs:
               present = {str(path.relative_to('consumer')) for path in skill_dir.rglob('*') if path.is_file() and '__pycache__' not in path.parts}
               assert present == consumers, f"unrecorded files in {copy['name']}: {sorted(present ^ consumers)}"
           PY
+      - name: Check out the approved visitor guide export
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: The-Interdependency/skill-lib
+          ref: 72ca5d1504e8cf4b4b7c52ec2199c9c15b5ecef9
+          path: template-source
+          sparse-checkout: exports/visitor-intro
+          persist-credentials: false
+      - name: Verify the exact exported template and its installed provenance
+        run: |
+          diff --no-dereference -ru template-source/exports/visitor-intro consumer/templates/visitor-intro
+          PYTHONPATH=consumer/src python - <<'PYTHON'
+          import json, subprocess
+          from pathlib import Path
+          from pubskill_lib.fill import template_sha256
+
+          publication = json.loads(Path("consumer/src/pubskill_lib/_source.json").read_text())
+          assert set(publication["template_exports"]) == {"visitor-intro"}, "unverified template export"
+          record = publication["template_exports"]["visitor-intro"]
+          actual = subprocess.check_output(["git", "-C", "template-source", "rev-parse", "HEAD"], text=True).strip()
+          assert record["commit"] == actual
+          assert record["path"] == "exports/visitor-intro"
+          assert record["template_sha256"] == template_sha256(Path("template-source/exports/visitor-intro"))
+          PYTHON

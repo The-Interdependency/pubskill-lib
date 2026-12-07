@@ -1,10 +1,10 @@
-include AGENTS.md SOURCE.md HANDOFF.md HANDOFF.vm.md .env.example
+include AGENTS.md SOURCE.md HANDOFF.md HANDOFF.vm.md HOSTED.md .env.example
 include ATTRIBUTION.md
 graft LICENSES
 include .gitignore
-include requirements-build.txt
+include requirements-build.txt requirements-operators.txt
 include CLAUDE.md llms.txt
-include docs/skill-source-sync.md
+include docs/skill-source-sync.md docs/operator-location.md
 include docs/work-graphs/skill-source-sync.json
 include docs/llms-source.md
 include docs/derived-copies.json

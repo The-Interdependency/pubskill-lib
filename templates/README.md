@@ -3,9 +3,15 @@
 Org-only skills ship here as templates, never as installed skills. A template
 is not usable until `python -m pubskill_lib.fill` writes a consumer copy from it.
 
-No org skills are templated yet. `example-skill/` is synthetic and exists only
-for tests and docs. Which org skills get templated is decided in skill-lib
-first.
+Use `visitor-intro` to generate a visitor guide that starts from the landing
+repository's README and uses your own organization overview and project map.
+The three inputs are `org_name`, `org_overview`, and `repo_map`. Both document
+references may be URLs or paths relative to the landing repository. The
+template's [example config](visitor-intro/example.config.json) shows the format.
+
+`visitor-intro` is a byte-identical export of the portable template approved in
+[the source record](../SOURCE.md#visitor-intro-template). The organization-specific
+upstream skill remains in canon. `example-skill/` is synthetic.
 
 ## Layout
 
@@ -63,15 +69,17 @@ python -m pubskill_lib.fill --verify [--templates DIR]
 
 Exit codes: `0` ok, `1` drift (`--check`) or failed `--verify`, `2` refusal or
 usage error. Output goes to `DIR/NAME/` along with `FILLED_FROM.json`, which
-records the template name and `template_sha256`. Identical existing output is a
+records the template name and `template_sha256`. A byte-identical canonical
+export also records its upstream repository, commit and path. Changed external
+templates retain their own content digest. Identical existing output is a
 no-op. Different existing output is refused unless `--force` is passed. Every
 target is checked before anything is written, including under `--force`.
 Symlinked or non-directory targets and paths that escape `--out` are always
 refused. `--force` only waives the content-difference refusal.
 
-`--templates` defaults to this repository's `templates/` when the package runs
-from a source checkout. An installed wheel does not include templates, so pass
-`--templates` there.
+The wheel includes the locked public catalog as package data. A source checkout
+uses this same `templates/` tree. Either installation can verify and fill from
+any working directory. Pass `--templates DIR` to use a separately managed catalog.
 
 ## CI integrity (`--verify`)
 

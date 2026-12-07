@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import hashlib
+from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 import re
 import runpy
@@ -30,14 +32,25 @@ _GAP_TOKEN = re.compile(rb"\#[^\r\n]*|<=|>=|!=|==|<|>")
 _PYTHON_NEWLINE = re.compile(rb"\r\n|\r|\n")
 
 
-def _project(source: bytes, skill_lib: Path, repo: str, revision: str, path: str) -> list[dict]:
+def _bundled_projector() -> Traversable:
+    packaged = files("pubskill_lib") / "_projector" / "msdmd"
+    if packaged.is_dir():
+        return packaged
+    # Editable installs load this module directly from the source layout.
+    source = Path(__file__).resolve().parent.parent
+    if source.name == "src":
+        return source.parent / ".agents/skills/msdmd"
+    raise ValueError("installed distribution lacks the canonical MSDMD projector")
+
+
+def _project(source: bytes, projector: Traversable, repo: str, revision: str, path: str) -> list[dict]:
     # Use a private, byte-checked snapshot. Python never imports the checkout,
     # its bytecode cache, or any module from the inspected repository.
     with tempfile.TemporaryDirectory(prefix="pubskill-reader-") as temp:
         snapshot = Path(temp)
         for filename, expected in _PROJECTOR_FILES.items():
             try:
-                content = (skill_lib / "msdmd" / filename).read_bytes()
+                content = (projector / filename).read_bytes()
             except OSError as exc:
                 raise ValueError(f"cannot read canonical projector input {filename}: {exc}") from exc
             if hashlib.sha256(content).hexdigest() != expected:
@@ -93,14 +106,15 @@ def _find_comparison(
 
 
 def locate(source: bytes, *, repo: str, revision: str, path: str, line: int,
-           column: int, skill_lib: str | Path) -> dict:
+           column: int, skill_lib: str | Path | None = None) -> dict:
     """Select an operator by 1-based Unicode character coordinates in the Git blob.
 
     The caller supplies bytes and provenance from the same Git revision. Columns
     are exclusive at the end. decoded_utf8_span addresses the decoded source
     re-encoded as UTF-8, following the native MSDMD projection convention.
     """
-    records = _project(source, Path(skill_lib), repo, revision, path)
+    projector = _bundled_projector() if skill_lib is None else Path(skill_lib) / "msdmd"
+    records = _project(source, projector, repo, revision, path)
     header = records[0]
     if header["status"] != "complete":
         raise ValueError(f"canonical Python projection failed: {', '.join(header['hmmm'])}")

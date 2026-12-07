@@ -78,7 +78,7 @@ Create `pyproject.toml` so `pip install -e .` works on Python 3.11+ with no extr
 
 Package name: `pubskill-lib`  
 Import name: `pubskill_lib`  
-Console optional: `pubskill-audit`
+Inspector entry point: `pubskill-audit` in the published v0.2.0 wheel, replaced by `pubskill-inspect` in 0.2.1. Both use `python -m pubskill_lib.audit`.
 
 Acceptance:
 

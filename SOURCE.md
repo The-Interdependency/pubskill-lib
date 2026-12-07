@@ -15,10 +15,11 @@ The `llms-build` runner is vendored at repo-root `llms/__init__.py` and `llms/bu
 
 ## Operator lookup dependencies
 
-The optional operator locator reads three MSDMD projector files from a caller's
-skill-lib checkout. Their SHA-256 values are pinned in
+The operator locator bundles three files from the vendored MSDMD projector.
+An optional `--skill-lib` checkout must supply the same bytes. The SHA-256 values
+for both paths are pinned in
 `src/pubskill_lib/operator_location.py` to skill-lib commit
-`4efdbe850a2feed28edb2c1aae6ee5d7720c8083`. The `operators` extra installs
+`4efdbe850a2feed28edb2c1aae6ee5d7720c8083`. The optional [operator requirements file](requirements-operators.txt) pins
 the public [UCHC `0.2.0a11` wheel](https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl),
 SHA-256 `d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6`,
 from source `0aa9c7023fdf78632e09af6c253e26957572fe32`. It supplies the
@@ -28,6 +29,17 @@ are identical. CI verifies the installed wheel digest, public download URL,
 version and import locations before running the source-bound comparison suite.
 The runnable Stack example identifies its target and test at
 `28d17460c03dd10ad23d61759f37ad4384d55e2b` in its evidence document.
+
+## Visitor-intro template
+
+The [approved visitor guide export](https://github.com/The-Interdependency/skill-lib/tree/72ca5d1504e8cf4b4b7c52ec2199c9c15b5ecef9/exports/visitor-intro)
+is pinned separately at `72ca5d1504e8cf4b4b7c52ec2199c9c15b5ecef9`. Its three authored
+files are copied byte for byte under `templates/visitor-intro/`. The
+`canonical-source` workflow compares the complete directory to the producer
+and checks its digest against the installed publication record in
+`src/pubskill_lib/_source.json`. A fill with those exact template bytes
+includes the source identity in `FILLED_FROM.json`. A change to the original
+organization-specific skill alone does not change the public export.
 
 ## Declared derived copies
 

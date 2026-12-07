@@ -1,11 +1,12 @@
 import codecs
 import hashlib
 import os
+from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import unittest
 
-from pubskill_lib.operator_location import locate
+from pubskill_lib.operator_location import PROJECTOR_REVISION, _bundled_projector, locate
 
 
 READER = os.environ.get("PUBSKILL_SKILL_LIB")
@@ -21,11 +22,33 @@ class ProjectorPinTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "differs from"):
                 locate(b"def f(): return 1 < 2", line=1, column=19, skill_lib=root, **PROVENANCE)
 
+    def test_tampering_with_any_bundled_input_is_rejected(self):
+        names = ("module_projection.py", "module-projection.schema.json", "python-module-reader.json")
+        trusted = _bundled_projector()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in names:
+                (root / name).write_bytes((trusted / name).read_bytes())
+            for name in names:
+                with self.subTest(name=name), patch("pubskill_lib.operator_location._bundled_projector", return_value=root):
+                    original = (root / name).read_bytes()
+                    (root / name).write_bytes(original + b"\n")
+                    with self.assertRaisesRegex(ValueError, "differs from"):
+                        locate(b"def f(x): return x < 2", line=1, column=20, **PROVENANCE)
+                    (root / name).write_bytes(original)
 
-@unittest.skipUnless(READER, "set PUBSKILL_SKILL_LIB to the canonical projector checkout")
+    @unittest.skipUnless(READER, "set PUBSKILL_SKILL_LIB to compare a canonical checkout")
+    def test_bundled_and_explicit_reader_agree(self):
+        source = b"def f(x): return x < 2"
+        args = {**PROVENANCE, "line": 1, "column": 20}
+        bundled = locate(source, **args)
+        self.assertEqual(bundled["projector_revision"], PROJECTOR_REVISION)
+        self.assertEqual(bundled, locate(source, skill_lib=READER, **args))
+
+
 class OperatorLocationTests(unittest.TestCase):
     def pick(self, source, line, column):
-        return locate(source, skill_lib=READER, line=line, column=column, **PROVENANCE)
+        return locate(source, line=line, column=column, **PROVENANCE)
 
     def test_same_name_and_signature_have_distinct_owners_and_docs(self):
         source = (b'def step(x):\n    """First."""\n    return x < 2\n'
