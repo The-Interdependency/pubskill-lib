@@ -34,6 +34,10 @@ class _Bindings(ast.NodeVisitor):
     def bind(self, name, node):
         self.scope.names[name].append(node)
 
+    def visit_Call(self, node):
+        self.index.call_starts[self.scope.id, node.lineno, node.col_offset] += 1
+        self.generic_visit(node)
+
     def visit_FunctionDef(self, node):
         self.bind(node.name, node)
         # Defaults/decorators are evaluated in the enclosing scope.
@@ -135,6 +139,7 @@ class Index:
     def __init__(self, sources, graph):
         self.functions = []
         self.attribute_writes = []
+        self.call_starts = defaultdict(int)
         self.roots = {}
         self.modules = defaultdict(list)
         self.scopes = {}
@@ -526,6 +531,22 @@ class _Flow(ast.NodeVisitor):
         else:
             self.visit(node.value)
 
+    def opaque_call(self, node, used):
+        # AST columns count UTF-8 bytes. Chained calls may share a start.
+        site = f"{self.function.id}#call:{node.lineno}:{node.col_offset}"
+        if self.index.call_starts[self.function.id, node.lineno, node.col_offset] > 1:
+            site += f"@{node.end_lineno}:{node.end_col_offset}"
+        for i, arg in enumerate(node.args):
+            slot = f"*{i}" if isinstance(arg, ast.Starred) else str(i)
+            self.edge("out", f"{site}#arg:{slot}", "callsite_argument", node, arg)
+        for i, kw in enumerate(node.keywords):
+            slot = kw.arg if kw.arg is not None else f"**{i}"
+            expr = kw.value if kw.arg is not None else kw
+            self.edge("out", f"{site}#arg:{slot}", "callsite_argument", node, expr)
+        if used:
+            self.edge("in", site + "#result", "callsite_result", node)
+        self.gap(node, "call target or its effects require runtime resolution")
+
     def call(self, node, used=True, awaited=False):
         for arg in node.args:
             self.visit(arg)
@@ -561,7 +582,7 @@ class _Flow(ast.NodeVisitor):
                 if category == "builtin" and node.func.id in ("print", "input"):
                     self.stream_call(node, node.func.id)
                     return
-            self.gap(node, "call target or its effects require runtime resolution")
+            self.opaque_call(node, used)
             return
         self.edge("in", callee.id, "call_target", node)
         arguments = _arguments(node, callee)

@@ -91,6 +91,19 @@ and line.
 For `def bump(amount, unused): return amount + 1`, the consumption graph
 contains `amount`. The emission graph contains the return expression
 `amount + 1`. A caller that uses this result consumes the same return endpoint.
+For a call whose target cannot be resolved, the call-site edges record the
+arguments presented and a result used by the caller. The source location
+identifies the call. Its destination and external effects stay unresolved.
+
+To look up the two sides of one function, use its ID from the report:
+
+```bash
+jq --arg fn 'logic.py::bump' '.function_graphs | {
+  consumes: [.consumes[] | select(.to == $fn)],
+  emits: [.emits[] | select(.from == $fn)]
+}' graph.json
+```
+
 These are static source observations. A branch may never run, a call may fail,
 and a dynamic receiver can require runtime evidence.
 

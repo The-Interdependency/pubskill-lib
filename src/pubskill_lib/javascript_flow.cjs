@@ -244,6 +244,22 @@ function analyze(fn, id) {
         const stream = ["warn", "error"].includes(ref.name.text) ? "stream:stderr" : "stream:stdout";
         events.push(["emit", id, stream, "write", file, line(n), n.arguments.map(expression).join(", ")]);
       } else {
+        const source = n.getSourceFile();
+        const start = source.getLineAndCharacterOfPosition(n.getStart());
+        let site = id + "#call:" + (start.line + 1) + ":" + start.character;
+        // Nested calls can start at the same source character (factory()(x)).
+        // Add the span end when this is a longer call at the same start.
+        let base = ref;
+        while (ts.isPropertyAccessExpression(base) || ts.isElementAccessExpression(base)) base = unwrap(base.expression);
+        if (ts.isCallExpression(base) && base.getStart() === n.getStart()) {
+          const end = source.getLineAndCharacterOfPosition(n.end);
+          site += "@" + (end.line + 1) + ":" + end.character;
+        }
+        n.arguments.forEach((arg, i) => {
+          emit(site + "#arg:" + i, "callsite_argument", arg, arg);
+          if (ts.isSpreadElement(arg)) gap(arg, "spread argument binding unresolved");
+        });
+        if (used) consume(site + "#result", "callsite_result", n);
         gap(n, "call target or effects unresolved: " + expression(ref));
         visit(ref);
       }

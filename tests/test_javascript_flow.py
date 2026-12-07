@@ -129,3 +129,22 @@ class JavaScriptFlowTests(unittest.TestCase):
         self.assertNotIn(("v.ts::values#return", "call_result"), reads)
         self.assertNotIn(("v.ts::fetchOne#return", "call_result"), reads)
         self.assertTrue(any(e[:4] == ("consume","v.ts::wait","v.ts::fetchOne#return","await_result") for e in events))
+
+    def test_opaque_callsite_keeps_arguments_and_only_used_results(self):
+        events = inspect({"net.js": "function post(sink, value) {\n  sink.send(value);\n  return sink.send(value);\n}"})
+        fn = "net.js::post"
+        for ln, col in ((2, 2), (3, 9)):
+            site = f"{fn}#call:{ln}:{col}"
+            self.assertIn(("emit", fn, site + "#arg:0", "callsite_argument", "net.js", ln, "value"), events)
+            self.assertTrue(any(e[:3] == ("gap", "net.js", ln) for e in events))
+        results = [e[2] for e in events if e[0] == "consume" and e[3] == "callsite_result"]
+        self.assertEqual(results, [fn + "#call:3:9#result"])
+        emitted = [e for e in events if e[0] == "emit"]
+        self.assertFalse(any(e[3] == "write" or e[3] == "argument" for e in emitted))
+
+    def test_chained_calls_have_distinct_ports_and_spread_binding_is_unknown(self):
+        events = inspect({"net.js": "function route(factory, args) { return factory(1)(...args); }"})
+        rows = [e for e in events if e[0] == "emit" and e[3] == "callsite_argument"]
+        self.assertEqual({e[-1] for e in rows}, {"1", "...args"})
+        self.assertEqual(len({e[2] for e in rows}), 2)
+        self.assertTrue(any(e[0] == "gap" and "spread argument binding" in e[3] for e in events))

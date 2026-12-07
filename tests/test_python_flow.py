@@ -145,6 +145,29 @@ class PythonFlowTests(unittest.TestCase):
         self.assertIn(("return", name + "#return"), endpoints(report, "emits", name))
         self.assertIn(("yield", "main.py::steps#yield"), endpoints(report, "emits", "main.py::steps"))
 
+    def test_opaque_calls_keep_observed_arguments_and_only_consumed_results(self):
+        report = graphs("""
+            def relay(sink, value, options):
+                sink.send(value)
+                return sink.send(value, code=4, **options)
+        """)
+        caller = "main.py::relay"
+        inputs = endpoints(report, "consumes", caller)
+        outputs = endpoints(report, "emits", caller)
+        self.assertIn(("callsite_argument", caller + "#call:3:4#arg:0"), outputs)
+        self.assertIn(("callsite_argument", caller + "#call:4:11#arg:code"), outputs)
+        self.assertIn(("callsite_argument", caller + "#call:4:11#arg:**1"), outputs)
+        self.assertNotIn(("callsite_result", caller + "#call:3:4#result"), inputs)
+        self.assertIn(("callsite_result", caller + "#call:4:11#result"), inputs)
+        self.assertTrue(report["coverage"]["unresolved"])
+        self.assertFalse(any(kind == "call_target" for kind, _ in inputs))
+
+    def test_nested_chained_calls_receive_distinct_callsite_results(self):
+        report = graphs("def f(factory): return factory()(1)")
+        call_results = [r["from"] for r in report["consumes"] if r["kind"] == "callsite_result"]
+        self.assertEqual(len(call_results), 2)
+        self.assertEqual(len(set(call_results)), 2)
+
     def test_iteration_consumes_yields_and_building_an_iterator_consumes_its_handle(self):
         report = graphs("""
             def stream(n): yield n
