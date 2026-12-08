@@ -26,8 +26,8 @@ Create all three. Do not write outside `$WORK`.
 ## Allowed inputs
 
 - git clone of the two remotes above (HTTPS)
-- Python 3.11+ from the image
-- stdlib + pip install of *this* package only (`pip install -e $PUB`)
+- Python 3.12+ from the image
+- the inspector and its locked UCHC runtime (`pip install -r "$PUB/requirements-operators.txt" -e "$PUB"`)
 - `SOURCE.md` pin SHA for skill-lib
 
 ## Forbidden unless explicitly exported
@@ -89,7 +89,7 @@ Copy `findings.json` to `$ARTIFACTS/findings.json` when the CLI exists.
 ## Exit
 
 - 0: A–D pass locally (install, import, fixture audit writes JSON)
-- 2: environment cannot clone or no Python 3.11+
+- 2: environment cannot clone or no Python 3.12+
 - 3: tool/schema failure
 - 4: fixture compare failure
 

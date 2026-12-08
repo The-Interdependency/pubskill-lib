@@ -5,20 +5,10 @@ module-qualified function, native docstring, UCHC reading, and any supplied
 obligation or test report. It reads Git blobs locally. A working-tree edit cannot
 change the answer for a committed revision.
 
-From this repository, use Python 3.12+ for the optional UCHC reader. This example
-uses the capacity rule and doctests from a particular Stack commit. Install the
-immutable UCHC wheel from the locked requirements in the source checkout or
-source archive. For a wheel-only installation, run this command instead:
+The source checkout and source archive include the UCHC wheel lock. Use Python 3.12+ to install it and replay this Stack comparison.
 
 ```bash
-python -m pip install --no-index --require-hashes 'uchc @ https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl#sha256=d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6'
-```
-
-From the public source checkout, replay the comparison with:
-
-```bash
-python -m pip install .
-python -m pip install --no-index --require-hashes -r requirements-operators.txt
+python -m pip install -r requirements-operators.txt .
 git clone --filter=blob:none --no-checkout https://github.com/The-Interdependency/stack ../stack
 git -C ../stack sparse-checkout set research/edcm/python_contracts/fixtures
 git -C ../stack checkout --detach 28d17460c03dd10ad23d61759f37ad4384d55e2b

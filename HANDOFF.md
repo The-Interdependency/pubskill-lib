@@ -19,7 +19,7 @@ That was the `v0.2.0` release gate. `v0.2.0` is already published and immutable;
 
 ## Current closure
 
-- The clean-checkout gate runs in GitHub CI on Python 3.11 and 3.12.
+- The clean-checkout gate runs in GitHub CI on Python 3.12 and 3.13.
 - `v0.2.0` is published and immutable. Do not recreate, move, or republish that tag; the next publication must use the current source version or a later explicitly selected version after its release gate passes.
 - Provider base-URL overrides are operator configuration: they may come from the process environment, never from a repository `.env` file.
 
@@ -74,7 +74,7 @@ pubskill-lib/
 
 ## Step A — package skeleton
 
-Create `pyproject.toml` so `pip install -e .` works on Python 3.11+ with no extra native deps.
+Create `pyproject.toml` so `pip install -r requirements-operators.txt -e .` works on Python 3.12+ with the pinned UCHC producer.
 
 Package name: `pubskill-lib`  
 Import name: `pubskill_lib`  
@@ -84,7 +84,7 @@ Acceptance:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -r requirements-operators.txt -e .
 python -c "import pubskill_lib"
 ```
 
@@ -175,12 +175,12 @@ From skill-lib at the SOURCE.md SHA, copy the exact public slice listed in `SOUR
 ## Step F — tests in this repo
 
 ```bash
-python -m pip install -e .
+python -m pip install -r requirements-operators.txt -e .
 python -m unittest discover -s tests
 python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/out.json
 ```
 
-CI runs this gate on Python 3.11 and 3.12. The VM does not push unless `PUSH=1`.
+CI runs this gate on Python 3.12 and 3.13. The VM does not push unless `PUSH=1`.
 
 ## Step G — close the public door
 

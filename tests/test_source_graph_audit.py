@@ -46,6 +46,17 @@ class SourceGraphAuditTests(unittest.TestCase):
         self.assertNotIn(fn + "#param:left", inputs)
         self.assertTrue(any(e["to"] == fn + "#return" and e.get("expression") == "2" for e in emitted["emits"]))
 
+    def test_cli_reports_missing_required_runtime(self):
+        (self.root / "one.py").write_text("def a(): return 1")
+        output = self.root / "report.json"
+        with patch("pubskill_lib.audit_uchc.probe_runtime", side_effect=ImportError("producer absent")):
+            self.assertEqual(audit.main([str(self.root), "--out", str(output)]), 0)
+        report = json.loads(output.read_bytes())
+        self.assertEqual(report["uchc"]["status"], "failed")
+        self.assertEqual(report["uchc"]["failures"][0]["reason"], "producer absent")
+        self.assertFalse(report["replayed_calls"])
+        self.assertEqual(report["function_graphs"]["functions"], [])
+
     def test_source_coverage_for_empty_unsupported_and_broken_files(self):
         (self.root / "empty.py").touch()
         (self.root / "invalid.py").write_text("def broken(")

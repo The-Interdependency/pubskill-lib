@@ -1,2 +1,2 @@
-# Optional UCHC reader for Python 3.12+. Install with pip --no-index --require-hashes.
-uchc @ https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a11/uchc-0.2.0a11-py3-none-any.whl#sha256=d9ce6dc1593e992d9c4d2a81617bf38754e58acfa12baa6a2a90908dce7f29a6
+# Required UCHC producer for source graphs and operator lookup.
+uchc[construction] @ https://github.com/The-Interdependency/uchc/releases/download/uchc-v0.2.0a13/uchc-0.2.0a13-py3-none-any.whl#sha256=b30cccf35828fdc02db684e2e20e1aa6c2f01d5f8e62fd8aec8bada7537a88aa

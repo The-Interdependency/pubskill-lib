@@ -11,12 +11,12 @@ Human entry: [README.md](README.md). Agent contract: [AGENTS.md](AGENTS.md). Sou
 | Version | `0.2.1` |
 | Description | Public inspect CLI for evidence-led repository findings |
 | Status | hmmm |
-| Python | >=3.11 |
+| Python | >=3.12 |
 | License | MPL-2.0 |
 | Build backend | `setuptools.build_meta` |
 | Author(s) | hmmm |
 | Repository | hmmm |
-| Runtime dependencies | none (stdlib only) |
+| Runtime dependencies | `uchc[construction]==0.2.0a13` |
 | Optional extras | none |
 | Keywords | none |
 | CI workflows | `ci.yml`, `operator-location.yml`, `skill-source.yml` |
