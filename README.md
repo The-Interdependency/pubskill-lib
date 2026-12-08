@@ -145,7 +145,7 @@ This mode reports:
 
 ### Audit by URL
 
-With the companion [skill-lib repository audit](https://github.com/The-Interdependency/skill-lib#repository-audit-by-url) installed, run:
+With the Python 3.12+ UCHC-backed [skill-lib repository audit](https://github.com/The-Interdependency/skill-lib#repository-audit-by-url) installed, run:
 
 ```bash
 pubskill-inspect https://github.com/OWNER/REPO --out ./audits
