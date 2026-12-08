@@ -39,7 +39,7 @@ jobs:
       - name: Reproduce release artifacts and replay installed wheel
         run: |
           python -m pip install uv==0.11.18
-          uv venv --managed-python --python 3.12.16 /tmp/pubskill-build-venv
+          uv venv --managed-python --python 3.12.13 /tmp/pubskill-build-venv
           uv pip install --python /tmp/pubskill-build-venv/bin/python -r requirements-build.txt
           (
             umask 022

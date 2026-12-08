@@ -46,7 +46,7 @@ into two empty directories:
 
 ```bash
 python -m pip install uv==0.11.18
-uv venv --managed-python --python 3.12.16 /tmp/pubskill-build-env
+uv venv --managed-python --python 3.12.13 /tmp/pubskill-build-env
 . /tmp/pubskill-build-env/bin/activate
 uv pip install --python /tmp/pubskill-build-env/bin/python -r requirements-build.txt
 python tools/build_release.py --out /tmp/pubskill-build-a
