@@ -69,6 +69,11 @@ class ServiceBoundaryTests(unittest.TestCase):
 
             with patch("pubskill_lib.checkout.subprocess.run", side_effect=offline_git):
                 result = service.run_inspection(url)
+                with patch("pubskill_lib.audit_uchc.probe_runtime", side_effect=ImportError("missing producer")):
+                    failed = service.run_inspection(url)
+            self.assertEqual(failed["uchc"]["status"], "failed")
+            self.assertEqual(failed["uchc"]["failures"][0]["stage"], "uchc_runtime")
+            self.assertFalse(failed["function_graphs"]["functions"])
             self.assertFalse(Path(result["target"]["path"]).exists())
 
         self.assertEqual(result["source_checkout"], {"url": url, "commit": revision})

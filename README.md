@@ -8,10 +8,10 @@ full agent skill catalog, MCP server and canonical MSDMD readers, start in
 
 ## Quickstart
 
-From a current checkout in Python 3.11+, install and inspect a local repository:
+From a current checkout in Python 3.12+, install and inspect a local repository:
 
 ```bash
-python -m pip install .
+python -m pip install -r requirements-operators.txt .
 pubskill-inspect /path/to/repository --out graph.json
 ```
 
@@ -46,7 +46,7 @@ into two empty directories:
 
 ```bash
 python -m pip install uv==0.11.18
-uv venv --managed-python --python 3.11.15 /tmp/pubskill-build-env
+uv venv --managed-python --python 3.12.16 /tmp/pubskill-build-env
 . /tmp/pubskill-build-env/bin/activate
 uv pip install --python /tmp/pubskill-build-env/bin/python -r requirements-build.txt
 python tools/build_release.py --out /tmp/pubskill-build-a
@@ -107,7 +107,7 @@ jq --arg fn 'logic.py::bump' '.function_graphs | {
 These are static source observations. A branch may never run, a call may fail,
 and a dynamic receiver can require runtime evidence.
 
-Python uses the standard library. JavaScript and TypeScript use a trusted Node
+UCHC 0.2.0a13 reconstructs the source read by the Python and JavaScript/TypeScript readers. The Python reader uses the standard-library AST. The C, C++, Java and Rust readers recover binding events for the integer functions their UCHC profiles accept. The report records failed stages and affected files or calls in `uchc.failures`. Verified calls are listed in `replayed_calls`. JavaScript and TypeScript use a trusted Node
 executable and the TypeScript 5.8.3 compiler. To enable the latter outside the
 hosted image, install the parser in an operator-controlled location:
 

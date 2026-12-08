@@ -25,8 +25,9 @@ def run_inspection(repo_url):
     """Clone one public repository and run static inspection only."""
     repo_url = str(repo_url or "").strip()
     with public_checkout(repo_url) as (target, revision):
-        result = audit_path(target)
-        result["source_checkout"] = {"url": repo_url, "commit": revision}
+        checkout = {"url": repo_url, "commit": revision}
+        result = audit_path(target, checkout=checkout)
+        result["source_checkout"] = checkout
         result["inspection_scope"] = {
             "static_only": True,
             "executes_target_code": False,

@@ -514,14 +514,18 @@ def _read_source_pin():
     return data["commit"]
 
 
-def audit_path(target_path, source_pin=None, *, metadata=False,
+def audit_path(target_path, source_pin=None, *, metadata=False, checkout=None,
                max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES):
     target = Path(target_path)
     source_pin = source_pin or _read_source_pin()
     document = new_document(source_pin, target_path)
 
     if not metadata:
-        graphs = collect_graphs(target, max_file_bytes, max_total_bytes)
+        graphs = collect_graphs(target, max_file_bytes, max_total_bytes, checkout=checkout)
+        document["uchc"] = graphs.pop("uchc")
+        document["replayed_calls"] = graphs.pop("replayed_calls")
+        if document["uchc"]["failures"]:
+            document["hmmm"].append(f'UCHC {document["uchc"]["status"]}. See uchc.failures.')
         document["function_graphs"] = graphs
         document["target"]["dirty"] = None  # Source analysis does not query Git.
         document["surfaces"] = ["source"]
@@ -581,6 +585,8 @@ def main(argv=None):
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             print(f"pubskill-inspect: {exc}", file=sys.stderr)
             return 3
+        print(f'audit {receipt["status"]} · UCHC {receipt["uchc_status"]} · '
+              f'MSDMD {receipt["msdmd_status"]} · {receipt["failure_count"]} failure(s)', file=sys.stderr)
         for filename in ("human.html", "model.json"):
             print(Path(args.out or ".", receipt["id"], filename).resolve())
         return 0

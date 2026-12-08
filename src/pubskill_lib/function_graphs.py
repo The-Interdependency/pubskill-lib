@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import stat
 
+from .audit_uchc import AuditSource, replay_calls
 from .javascript_flow import analyze_javascript
 from .python_flow import analyze_python
 
@@ -88,13 +89,14 @@ def _read_source(path, root, remaining, max_file_bytes):
         raise ValueError("source exceeds --max-file-bytes or remaining --max-total-bytes")
 
 
-def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES, *, exclude_files=(), source_reader=None):
+def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES, *, exclude_files=(), checkout=None):
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
         raise ValueError("source graph target must be a directory")
     if min(max_file_bytes, max_total_bytes) < 1:
         raise ValueError("source byte limits must be positive")
     graph = FunctionGraphs()
+    source = AuditSource()
     python, javascript = {}, {}
     remaining = max_total_bytes
 
@@ -124,7 +126,7 @@ def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTA
             if ext == ".pyi" or name.lower().endswith((".d.ts", ".d.mts", ".d.cts")):
                 graph.gap(rel, None, "declarations only; function bodies unavailable")
                 continue
-            extra_source = source_reader is not None and ext in source_reader.extensions
+            extra_source = ext in source.extensions
             if ext not in PYTHON and ext not in JAVASCRIPT and not extra_source:
                 if ext in OTHER_SOURCE:
                     graph.gap(rel, None, f"no function-body reader for {ext}")
@@ -136,17 +138,24 @@ def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTA
                 graph.gap(rel, None, f"source unavailable: {reason}")
                 continue
             remaining -= len(data)
-            if source_reader is not None:
-                data = source_reader.read(rel, data, graph)
-                if data is None:
-                    continue
+            data = source.read(rel, data, graph)
+            if data is None:
+                continue
             sources = python if ext in PYTHON else javascript
             sources[rel] = data
 
     analyze_python(python, graph)
     if javascript:
         analyze_javascript(javascript, graph)
-    return graph.report()
+    result = graph.report()
+    scope_flow_edges(result)
+    identity = checkout if checkout is not None else sorted(
+        (file, row["source_sha256"]) for file, row in source.files.items())
+    calls, index = replay_calls(result, identity, source)
+    result["uchc"] = {**source.evidence(), "call_index": index}
+    result["replayed_calls"] = calls
+    return result
+
 
 def scope_flow_edges(graphs):
     """Label function ports, module state and call-site evidence with their source file scope."""
