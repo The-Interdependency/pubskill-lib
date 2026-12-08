@@ -88,7 +88,7 @@ def _read_source(path, root, remaining, max_file_bytes):
         raise ValueError("source exceeds --max-file-bytes or remaining --max-total-bytes")
 
 
-def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES):
+def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTAL_BYTES, *, exclude_files=()):
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
         raise ValueError("source graph target must be a directory")
@@ -119,6 +119,8 @@ def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTA
             path = base / name
             ext = path.suffix.lower()
             rel = path.relative_to(root).as_posix()
+            if rel in exclude_files:
+                continue
             if ext == ".pyi" or name.lower().endswith((".d.ts", ".d.mts", ".d.cts")):
                 graph.gap(rel, None, "declarations only; function bodies unavailable")
                 continue
@@ -140,3 +142,29 @@ def collect_graphs(root, max_file_bytes=MAX_FILE_BYTES, max_total_bytes=MAX_TOTA
     if javascript:
         analyze_javascript(javascript, graph)
     return graph.report()
+
+def scope_flow_edges(graphs):
+    """Label function ports, module state and call-site evidence with their source file scope."""
+    owners = {fn["id"]: fn["file"] for fn in graphs["functions"]}
+    for file in graphs["coverage"]["analyzed"]:
+        owners[file] = file
+        owners[file + "::<module>"] = file
+    for side, end in (("consumes", "from"), ("emits", "to")):
+        for edge in graphs[side]:
+            endpoint = edge[end]
+            owner = owners.get(endpoint)
+            if owner is None:
+                # A path can itself contain '#'. Only cut at a known owner boundary.
+                pos = endpoint.find("#")
+                while pos >= 0:
+                    candidate = owners.get(endpoint[:pos])
+                    if candidate is not None:
+                        owner = candidate
+                    pos = endpoint.find("#", pos + 1)
+            if owner is None:
+                scope = "external_or_unresolved"
+            elif owner == edge["file"]:
+                scope = "intrafile"
+            else:
+                scope = "interfile"
+            edge.update(scope=scope, endpoint_file=owner)
