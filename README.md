@@ -143,7 +143,15 @@ This mode reports:
 - direct local `package.json` script targets whose referenced files are missing or escape the repository
 - findings classified as `defect`, `environment`, `external`, `policy`, or `hmmm`
 
-The inspector does **not** yet clone URLs, select remote commits, execute target tests, or repair the target. Those are later capabilities and must not be inferred from the schema.
+### Audit by URL
+
+With the companion [skill-lib repository audit](https://github.com/The-Interdependency/skill-lib#repository-audit-by-url) installed, run:
+
+```bash
+pubskill-inspect https://github.com/OWNER/REPO --out ./audits
+```
+
+The command prints paths to an offline HTML graph and its model-readable JSON. The URL selects the default branch tip. Both views identify its commit. Omitting `--out` writes the pair under the current directory. Local path inspection keeps its existing report format.
 
 Current source reports how it acquired the declarations in `pyproject.toml`
 (`python_scripts`) and `package.json` (`package_scripts`). Each record's

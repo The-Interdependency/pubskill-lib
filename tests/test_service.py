@@ -34,6 +34,10 @@ class ServiceBoundaryTests(unittest.TestCase):
             "https://github.com.evil.example/owner/repo",
             "https://example.com/owner/repo",
             "https://github.com/owner",
+            "https://github.com/owner/%2e%2e/repo",
+            "https://github.com/owner/repo?",
+            "https://github.com/owner//repo",
+            "file:///tmp/fixture",
         )
         for value in rejected:
             with self.subTest(value=value):
@@ -51,10 +55,23 @@ class ServiceBoundaryTests(unittest.TestCase):
                             "commit", "-qm", "Source fixture"], check=True)
             revision = subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True).strip()
             # Exercise the real clone and analyzer using only a local transport.
-            with patch.object(service, "valid_repo_url", return_value=True):
-                result = service.run_inspection(str(source))
+            url = "https://github.com/demo/fixture"
+            run = subprocess.run
 
-        self.assertEqual(result["source_checkout"], {"url": str(source), "commit": revision})
+            def offline_git(args, **kwargs):
+                if "clone" in args:
+                    self.assertEqual(args[-2], url)
+                    self.assertEqual(kwargs["env"]["GIT_ALLOW_PROTOCOL"], "https")
+                    self.assertIn("http.followRedirects=false", args)
+                    args = [*args[:-2], source.as_uri(), args[-1]]
+                    kwargs["env"] = {**kwargs["env"], "GIT_ALLOW_PROTOCOL": "file"}
+                return run(args, **kwargs)
+
+            with patch("pubskill_lib.checkout.subprocess.run", side_effect=offline_git):
+                result = service.run_inspection(url)
+            self.assertFalse(Path(result["target"]["path"]).exists())
+
+        self.assertEqual(result["source_checkout"], {"url": url, "commit": revision})
         graphs = result["function_graphs"]
         function, = graphs["functions"]
         self.assertEqual(function["file"], "main.py")

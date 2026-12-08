@@ -561,13 +561,31 @@ def audit_path(target_path, source_pin=None, *, metadata=False,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m pubskill_lib.audit")
-    parser.add_argument("path", help="local repository path to inspect")
-    parser.add_argument("--out", required=True, help="findings.json output path")
+    parser.add_argument("path", help="local repository path or public HTTPS Git URL")
+    parser.add_argument("--out", help="local report file, or parent directory for a URL audit graph pair")
     parser.add_argument("--metadata", action="store_true", help="inspect manifests, README links, CI and Git identity")
     parser.add_argument("--max-file-bytes", type=int, default=MAX_FILE_BYTES, help="per-source read limit")
     parser.add_argument("--max-total-bytes", type=int, default=MAX_TOTAL_BYTES, help="aggregate source read limit")
     args = parser.parse_args(argv)
 
+    if "://" in args.path:
+        if args.metadata:
+            parser.error("URL audits include the MSDMD cross-check automatically")
+        try:
+            from skill_lib.repo_audit import write_audit
+        except ImportError:
+            parser.error("install the companion skill-lib repository audit package")
+        try:
+            receipt = write_audit(args.path, Path(args.out or "."), max_file_bytes=args.max_file_bytes,
+                                  max_total_bytes=args.max_total_bytes)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            print(f"pubskill-inspect: {exc}", file=sys.stderr)
+            return 3
+        for filename in ("human.html", "model.json"):
+            print(Path(args.out or ".", receipt["id"], filename).resolve())
+        return 0
+    if not args.out:
+        parser.error("--out is required for a local inspection")
     target = Path(args.path)
     if not target.exists():
         print(f"pubskill_lib.audit: target does not exist: {target}", file=sys.stderr)
