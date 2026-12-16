@@ -8,10 +8,10 @@ full agent skill catalog, MCP server and canonical MSDMD readers, start in
 
 ## Quickstart
 
-From a current checkout in Python 3.11+, install and inspect a local repository:
+From a current checkout in Python 3.12+, install and inspect a local repository:
 
 ```bash
-python -m pip install .
+python -m pip install -r requirements-operators.txt .
 pubskill-inspect /path/to/repository --out graph.json
 ```
 
@@ -46,7 +46,7 @@ into two empty directories:
 
 ```bash
 python -m pip install uv==0.11.18
-uv venv --managed-python --python 3.11.15 /tmp/pubskill-build-env
+uv venv --managed-python --python 3.12.13 /tmp/pubskill-build-env
 . /tmp/pubskill-build-env/bin/activate
 uv pip install --python /tmp/pubskill-build-env/bin/python -r requirements-build.txt
 python tools/build_release.py --out /tmp/pubskill-build-a
@@ -107,7 +107,7 @@ jq --arg fn 'logic.py::bump' '.function_graphs | {
 These are static source observations. A branch may never run, a call may fail,
 and a dynamic receiver can require runtime evidence.
 
-Python uses the standard library. JavaScript and TypeScript use a trusted Node
+UCHC 0.2.0a13 reconstructs the source read by the Python and JavaScript/TypeScript readers. The Python reader uses the standard-library AST. The C, C++, Java and Rust readers recover binding events for the integer functions their UCHC profiles accept. The report records failed stages and affected files or calls in `uchc.failures`. Verified calls are listed in `replayed_calls`. JavaScript and TypeScript use a trusted Node
 executable and the TypeScript 5.8.3 compiler. To enable the latter outside the
 hosted image, install the parser in an operator-controlled location:
 
@@ -143,7 +143,15 @@ This mode reports:
 - direct local `package.json` script targets whose referenced files are missing or escape the repository
 - findings classified as `defect`, `environment`, `external`, `policy`, or `hmmm`
 
-The inspector does **not** yet clone URLs, select remote commits, execute target tests, or repair the target. Those are later capabilities and must not be inferred from the schema.
+### Audit by URL
+
+With the Python 3.12+ UCHC-backed [skill-lib repository audit](https://github.com/The-Interdependency/skill-lib#repository-audit-by-url) installed, run:
+
+```bash
+pubskill-inspect https://github.com/OWNER/REPO --out ./audits
+```
+
+The command prints paths to an offline HTML graph and its model-readable JSON. The URL selects the default branch tip. Both views identify its commit. Omitting `--out` writes the pair under the current directory. Local path inspection keeps its existing report format.
 
 Current source reports how it acquired the declarations in `pyproject.toml`
 (`python_scripts`) and `package.json` (`package_scripts`). Each record's

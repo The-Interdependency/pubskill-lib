@@ -54,7 +54,7 @@ pre-update consumer source, not a self-referential final commit.
 ## Verification
 
 ```bash
-python -m pip install -e .
+python -m pip install -r requirements-operators.txt -e .
 python -m unittest discover -s tests
 python -m pubskill_lib.audit examples/neglected-repo --out /tmp/findings.json
 python .agents/skills/manifest/generate.py --root . --check
