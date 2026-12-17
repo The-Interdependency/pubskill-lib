@@ -259,7 +259,9 @@ See [template configuration and provenance](templates/README.md).
 
 ## License
 
-MPL-2.0, same as skill-lib. Changes to MPL-covered files must be published.
+Original files use [MPL-2.0](LICENSE). When distributing modified MPL-covered
+files, make their covered source available to recipients under MPL-2.0.
+The source distribution also includes [Apache-2.0 imports](ATTRIBUTION.md).
 
 ## Canon
 
