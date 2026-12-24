@@ -257,6 +257,19 @@ refuse the fill. A filled guide directs the agent to mark unavailable source
 claims `hmmm`. The synthetic `example-skill` exercises the generator.
 See [template configuration and provenance](templates/README.md).
 
+Four general skills ship the same way, with organization names left for you to fill:
+
+| Template | What it gives you | Fields |
+|---|---|---|
+| `vm-mcp` | MCP server for working on a private VM, with read-only, workspace and personal-console profiles | `org_name`, `catalog_repo`, `privileged_tool` |
+| `skill-build` | Authoring and compliance workflow for your own skills | `org_name`, `catalog_repo` |
+| `skill-usage` | Local usage counter and maturity levels for your skills | `org_name`, `catalog_repo` |
+| `domain-claims` | Scoping rules for terms that carry different meanings in different domains | `org_name` |
+
+`vm-mcp` installs system services on a Linux host, and its personal-console
+profile includes privileged components with full control of that host. Read its
+`SKILL.md` before installing. No test suite ships with it.
+
 ## License
 
 MPL-2.0, same as skill-lib. Changes to MPL-covered files must be published.
@@ -281,6 +294,13 @@ The wheel exposes the commands in the version table above.
 [Source pins](SOURCE.md) identify the 14 exact copies and the redacted
 [`char-compress` derivative](docs/derived-copies.json). The four imported data
 skills retain their [Apache-2.0 attribution](ATTRIBUTION.md).
+
+Plugin manifests list these 15 skills (not the templates):
+`.claude-plugin/marketplace.json` for Claude Code, and `.codex-plugin/plugin.json`
+with `.agents/plugins/marketplace.json` for Codex. Add this repository as a plugin
+marketplace in either client. For Claude Code 2.1.275 or later:
+`/plugin install pubskill-lib --marketplace The-Interdependency/pubskill-lib`.
+Installation from the published repository is hmmm (not yet pushed or tested).
 
 The `llms-build` runner is at repo-root `llms/`, so `python -m llms.build` works as in skill-lib. skill-lib's own `llms/metadata.py` is not shipped here.
 

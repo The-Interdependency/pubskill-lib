@@ -1,0 +1,16 @@
+{
+  "schema": "pubskill-lib.template",
+  "version": 1,
+  "name": "skill-build",
+  "description": "Skill authoring and skill compliance workflow for your own skill catalog.",
+  "fields": {
+    "org_name": {
+      "description": "Your organization's display name",
+      "required": true
+    },
+    "catalog_repo": {
+      "description": "owner/repo of your canonical skill catalog",
+      "required": true
+    }
+  }
+}

@@ -95,6 +95,17 @@ any working directory. Pass `--templates DIR` to use a separately managed catalo
 After an intentional template change, run `--verify` and copy the computed
 hashes it prints into the lock file in the same commit.
 
+## General skills published as templates
+
+`vm-mcp`, `skill-build`, `skill-usage` and `domain-claims` are general skills whose
+organization names are generator fields. Their source files and both hashes are
+recorded in [`docs/derived-copies.json`](../docs/derived-copies.json). Each
+template's `example.config.json` shows the fields it needs.
+
+```bash
+python -m pubskill_lib.fill skill-build --config my-org.toml --out .agents/skills
+```
+
 ## Leak gate
 
 `leak-denylist.json` lists org-specific terms. The gate scans every file in a

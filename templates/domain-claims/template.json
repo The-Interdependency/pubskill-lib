@@ -1,0 +1,12 @@
+{
+  "schema": "pubskill-lib.template",
+  "version": 1,
+  "name": "domain-claims",
+  "description": "Domain-first governance for canonical terms.",
+  "fields": {
+    "org_name": {
+      "description": "Your organization's display name",
+      "required": true
+    }
+  }
+}

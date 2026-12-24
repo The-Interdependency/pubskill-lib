@@ -46,10 +46,10 @@
     },
     {
       "id": "secret_preserved",
-      "text": "The carrier slot map is private secret material; do not publish it.",
+      "text": "The slot map is private secret material; do not publish it.",
       "expect": {
         "frozen_bones": ["private", "secret", "not"],
-        "flesh": ["carrier", "slot", "map", "material", "publish"]
+        "flesh": ["slot", "map", "material", "publish"]
       },
       "forbid_anywhere": ["publishable", "public"]
     },

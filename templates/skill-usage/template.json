@@ -1,0 +1,16 @@
+{
+  "schema": "pubskill-lib.template",
+  "version": 1,
+  "name": "skill-usage",
+  "description": "Evidence-bearing usage maturity for skills installed from your own catalog.",
+  "fields": {
+    "org_name": {
+      "description": "Your organization's display name",
+      "required": true
+    },
+    "catalog_repo": {
+      "description": "owner/repo of your canonical skill catalog",
+      "required": true
+    }
+  }
+}

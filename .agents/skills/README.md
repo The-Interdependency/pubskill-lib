@@ -3,7 +3,7 @@
 This directory contains repo-local copies of canonical skills from
 `The-Interdependency/skill-lib`.
 
-Source commit: `3001c1a70c1c9d5a063325193ed4ee6db73cd765`
+Source commit: `0c72e3ab26d45a13c2f283e310ab1790105d93f8`
 
 Repo-local copies are not the source of truth. Edit `skill-lib` first,
 then propagate from the canonical source.

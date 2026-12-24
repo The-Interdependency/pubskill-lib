@@ -1,0 +1,42 @@
+{
+  "name": "pubskill-lib",
+  "description": "Public portable agent skills from pubskill-lib.",
+  "owner": {
+    "name": "The Interdependency",
+    "email": "wayseer@interdependentway.org"
+  },
+  "plugins": [
+    {
+      "name": "pubskill-lib",
+      "source": "./",
+      "description": "Public portable agent skills: metadata collection, repository audit, documentation and test contracts, context compression, and data analysis procedures.",
+      "version": "0.2.1",
+      "skills": [
+        "./.agents/skills/msdmd",
+        "./.agents/skills/repo-audit-repair",
+        "./.agents/skills/manifest",
+        "./.agents/skills/llms-build",
+        "./.agents/skills/doc-build",
+        "./.agents/skills/cap-build",
+        "./.agents/skills/deps-build",
+        "./.agents/skills/test-build",
+        "./.agents/skills/github-tests",
+        "./.agents/skills/ssh-automation",
+        "./.agents/skills/sql-queries",
+        "./.agents/skills/statistical-analysis",
+        "./.agents/skills/explore-data",
+        "./.agents/skills/validate-data",
+        "./.agents/skills/char-compress"
+      ],
+      "strict": false,
+      "category": "developer-tools",
+      "tags": [
+        "msdmd",
+        "metadata",
+        "audit",
+        "skills",
+        "data"
+      ]
+    }
+  ]
+}

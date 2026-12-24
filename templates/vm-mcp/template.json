@@ -1,0 +1,20 @@
+{
+  "schema": "pubskill-lib.template",
+  "version": 1,
+  "name": "vm-mcp",
+  "description": "Private VM control plane: an MCP server with read-only, workspace, and personal-console profiles.",
+  "fields": {
+    "org_name": {
+      "description": "Your organization's display name",
+      "required": true
+    },
+    "catalog_repo": {
+      "description": "owner/repo of your canonical skill catalog",
+      "required": true
+    },
+    "privileged_tool": {
+      "description": "Identifier (letters, digits, underscores) for the MCP tool that runs commands with full host privileges in the personal-console profile; must differ from the other tool names",
+      "required": true
+    }
+  }
+}

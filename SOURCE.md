@@ -4,8 +4,8 @@ Canon: https://github.com/The-Interdependency/skill-lib
 
 | Field | Value |
 |---|---|
-| Pinned SHA | `3001c1a70c1c9d5a063325193ed4ee6db73cd765` |
-| Pinned date | 2026-11-15 |
+| Pinned SHA | `0c72e3ab26d45a13c2f283e310ab1790105d93f8` |
+| Pinned date | 2026-12-22 |
 | Pin meaning | exact canonical source used for the vendored public skill slice |
 | Runnable subset | `msdmd` (runnable), `repo-audit-repair` (contract), `manifest`, `llms-build`, `doc-build`, `cap-build`, `deps-build`, `test-build`, `github-tests`, `ssh-automation`, `sql-queries`, `statistical-analysis`, `explore-data`, `validate-data` |
 
@@ -33,6 +33,15 @@ and checks its digest against the installed publication record in
 `src/pubskill_lib/_source.json`. A fill with those exact template bytes
 includes the source identity in `FILLED_FROM.json`. A change to the original
 organization-specific skill alone does not change the public export.
+
+## General-skill templates
+
+`vm-mcp`, `skill-build`, `skill-usage` and `domain-claims` are redacted templates of
+the same files at the pinned SHA (`skill-usage` also carries the producer's
+`tools/skill_usage.py`). Organization names are generator fields, and the name of
+the tool in `vm-mcp`'s privileged components is a field too.
+`docs/derived-copies.json` records source and published hashes and what was
+removed or replaced.
 
 ## Declared derived copies
 

@@ -146,6 +146,21 @@ A check function in the block executor contract:
 A native framework adapter must separately declare its actual calling and
 fixture conventions rather than pretending every native test has this shape.
 
+## Planning candidates from a collection
+
+Run `python -m msdmd.obligation_plan skill-lib_msdmd.ts` from the checkout
+(or pass collection JSON). Each candidate preserves its active CONTRACTS
+owner, source digest, given/then pair, and uniquely resolved CHECKS claims.
+Supply an independent concrete input and expected result to make it executable.
+
+To check fields required by a consumer, repeat `--require-field
+FILE::BLOCK::ID::FIELD` (for example,
+`msdmd/collect.py::MODULE_BUILD::msdmd_collection_generator::storage_boundary`).
+Use `msdmd.collect --require-fact` for native requirements. A missing field
+applies only to the named declaration. The planner returns 0 for a resolved
+plan, 1 for unresolved obligations or unmet requirements, 2 for invalid input,
+and 3 for an empty plan. No inspected code or witness runs.
+
 ## Authoring an audit
 
 Audit reconciles declarations without executing checks. Resolve `self::fn`
