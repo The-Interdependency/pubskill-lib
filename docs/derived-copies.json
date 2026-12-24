@@ -1,7 +1,7 @@
 {
   "schema": "pubskill-lib.derived-copies",
   "version": 1,
-  "note": "Public copies that are not byte-identical to the pinned producer. source_sha256 binds the reviewed producer bytes at source_commit; consumer_sha256 binds the published bytes. A pin move that changes any source file must re-review the redaction and update both hashes. Files marked exact must also be byte-identical.",
+  "note": "Public copies that are not byte-identical to the pinned producer. source_sha256 binds the reviewed producer bytes at source_commit; consumer_sha256 binds the published bytes. A pin move that changes any source file must re-review the redaction and update both hashes. Files marked exact must also be byte-identical. An entry with 'root' records generator templates under that directory instead of an installed skill.",
   "source_repository": "The-Interdependency/skill-lib",
   "source_commit": "0c72e3ab26d45a13c2f283e310ab1790105d93f8",
   "copies": [
@@ -59,6 +59,207 @@
       "hmmm": [
         "The plain wording for 'carrier', 'twist seams' and 'recurrence layers' is read from the removed notation (separator = twist, ordered layers = recurrence data); the producer declares no public equivalents.",
         "The upstream char-compress has no field marking it general; this public core exists by owner ruling, not by a producer declaration."
+      ]
+    },
+    {
+      "name": "domain-claims",
+      "root": "templates/domain-claims/files",
+      "relation": "redacted",
+      "approval": "Owner classified as general on 2026-11-16, org names filled by the generator; pull-request review and owner merge.",
+      "files": [
+        {
+          "source": "domain-claims/SKILL.md",
+          "consumer": "templates/domain-claims/files/SKILL.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "a056e78f964650e1bfe270acbf2a8398266136569c773a6cead354383272ac28",
+          "consumer_sha256": "14edd6e7f52d2008b38393f0ee1b6abbb0ccc4c8a26c34cad47cff3575f8d8fb"
+        }
+      ],
+      "replaced": [
+        "Organization and catalog names are generator placeholders.",
+        "Project-specific radius, acronym and fork examples and the named sibling skills are replaced with neutral ones."
+      ],
+      "hmmm": []
+    },
+    {
+      "name": "skill-build",
+      "root": "templates/skill-build/files",
+      "relation": "redacted",
+      "approval": "Owner classified as general on 2026-11-16, org names filled by the generator; pull-request review and owner merge.",
+      "files": [
+        {
+          "source": "skill-build/SKILL.md",
+          "consumer": "templates/skill-build/files/SKILL.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "0129638e56860683d834f6df2cfc1eb990b6d551cf76c33920623782fdc1af65",
+          "consumer_sha256": "f34085fa7c3a0056639285b3c35f396857937fc609ef639022578f093a08b9d6"
+        }
+      ],
+      "replaced": [
+        "Organization and catalog names are generator placeholders."
+      ],
+      "hmmm": [],
+      "removed": [
+        "Links and names for producer-only skills, the rule-identification reference and the producer checker path."
+      ]
+    },
+    {
+      "name": "skill-usage",
+      "root": "templates/skill-usage/files",
+      "relation": "redacted",
+      "approval": "Owner classified as general on 2026-11-16, org names filled by the generator; pull-request review and owner merge.",
+      "files": [
+        {
+          "source": "skill-usage/SKILL.md",
+          "consumer": "templates/skill-usage/files/SKILL.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "79e82864d35fac919bc32054d99837cf99d6d2f22709006a0fa1c87f461b47aa",
+          "consumer_sha256": "299d63caf5c4095102d0a53dc8b205eb48b6f65b8a3a06b399622b2192e3aca4"
+        },
+        {
+          "source": "tools/skill_usage.py",
+          "consumer": "templates/skill-usage/files/scripts/skill_usage.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "8ba7d131f1e536d0e6a565819680ecd07adde6b06642c392796c140ac3719fbd",
+          "consumer_sha256": "a604ad845b3c91bc6815a4eb254c1ba736035d4689f6ce16a31a309f3630e26e"
+        }
+      ],
+      "replaced": [
+        "Organization and catalog names are generator placeholders.",
+        "Runner ships inside the skill at scripts/skill_usage.py; default state path is .skill-usage/usage.json; the producer's unit-test command is dropped."
+      ],
+      "hmmm": []
+    },
+    {
+      "name": "vm-mcp",
+      "root": "templates/vm-mcp/files",
+      "relation": "redacted",
+      "approval": "Owner classified as general on 2026-11-16, org names filled by the generator; pull-request review and owner merge.",
+      "files": [
+        {
+          "source": "vm-mcp/SKILL.md",
+          "consumer": "templates/vm-mcp/files/SKILL.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "a5791e200b5d021925ad28f992ce276b03ae1694f12f9ed044ee0f147295d8d1",
+          "consumer_sha256": "e8dab8502f5817cd7afc8452bbf42b748aa6ae13f4a1d884c0f5cd7c64f5064b"
+        },
+        {
+          "source": "vm-mcp/admin_broker.py",
+          "consumer": "templates/vm-mcp/files/admin_broker.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "d14b0226620b8c6926a188fc2386c9f24e2ed5b76f8649845682c9f93aeaf972",
+          "consumer_sha256": "d353c6745c29ce4b32996e65ba8d494333124e62365a46dee67976ab326accee"
+        },
+        {
+          "source": "vm-mcp/admin_client.py",
+          "consumer": "templates/vm-mcp/files/admin_client.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "77bc13ac74ed5107be3e7da5318aa137673bfa48da6f4e3886bd6b07c96c7d07",
+          "consumer_sha256": "9fc2eb25fc39e7f17ba6fb9c39a6378c66d07323ee0024ae3b1b11bf18d33d58"
+        },
+        {
+          "source": "vm-mcp/auth.py",
+          "consumer": "templates/vm-mcp/files/auth.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "9a779b0c95d6cdff03f074a0b1d504812c44f97f087e194d5184fa4d381a762c",
+          "consumer_sha256": "ddcadc5e36f56ac4fc4dfdff07fe30e934e483c1797cbf0d98c0bd1aadec33a3"
+        },
+        {
+          "source": "vm-mcp/first_use.py",
+          "consumer": "templates/vm-mcp/files/first_use.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "768fc8f72f54ac746ee9b0612e090ca72ccc86ad81bb186c11ce4e87860936ca",
+          "consumer_sha256": "1cc9b3afa0f8402246e993ecf97bddefcf96c71484ba283191f4cdbbf105a8d0"
+        },
+        {
+          "source": "vm-mcp/install.sh",
+          "consumer": "templates/vm-mcp/files/install.sh.tmpl",
+          "relation": "redacted",
+          "source_sha256": "d5a75448963a34c8f6ae2dc178666ccba14aa23fc4ad578d04b10745e2e3e0e0",
+          "consumer_sha256": "e4acbcb54a9348f60088a302fd5388e62dd1c0c1366ad326b8eea6192599d3ef"
+        },
+        {
+          "source": "vm-mcp/policy.py",
+          "consumer": "templates/vm-mcp/files/policy.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "b6d27c69637a12c435a8bf47c130536d9d42f601559b9b82e2cecb9593014f11",
+          "consumer_sha256": "e43aac7f216836b88089f8c0bc31136be01fffb23c0d8521f02f62aefde973f8"
+        },
+        {
+          "source": "vm-mcp/profiles.py",
+          "consumer": "templates/vm-mcp/files/profiles.py.tmpl",
+          "relation": "exact",
+          "source_sha256": "c92e486643974fd26da8a76bfa989c3341c0428c3a704771c6a78bf7d1c8e076",
+          "consumer_sha256": "c92e486643974fd26da8a76bfa989c3341c0428c3a704771c6a78bf7d1c8e076"
+        },
+        {
+          "source": "vm-mcp/references/installer-and-upgrade.md",
+          "consumer": "templates/vm-mcp/files/references/installer-and-upgrade.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "e5467bc47a8a7c007612bf02bb33a870f38fc85047f4524272d6ae017049364b",
+          "consumer_sha256": "7306720af46551e0dd79aee714bc2423b4c7a49ff26c8c745fc5c67c8e2dca5a"
+        },
+        {
+          "source": "vm-mcp/references/security-and-auth.md",
+          "consumer": "templates/vm-mcp/files/references/security-and-auth.md.tmpl",
+          "relation": "exact",
+          "source_sha256": "3b07298bda2a5086a04f942e1776f7cf704c08901885c90ef50bd10cf35be8f6",
+          "consumer_sha256": "3b07298bda2a5086a04f942e1776f7cf704c08901885c90ef50bd10cf35be8f6"
+        },
+        {
+          "source": "vm-mcp/references/validation-and-examples.md",
+          "consumer": "templates/vm-mcp/files/references/validation-and-examples.md.tmpl",
+          "relation": "redacted",
+          "source_sha256": "dde200b48088bebabed4d8bd1c9c10aae6d169493cbbbbf48a14d64adcc33924",
+          "consumer_sha256": "46df39951befd551d2030392e8d22e0d972dfb606c415a421d3739667223524b"
+        },
+        {
+          "source": "vm-mcp/requirements.txt",
+          "consumer": "templates/vm-mcp/files/requirements.txt.tmpl",
+          "relation": "exact",
+          "source_sha256": "32cb60f4c5a3643cee4294bf11c97bd618e51043e06be0c8c9f69cf2605a2bf7",
+          "consumer_sha256": "32cb60f4c5a3643cee4294bf11c97bd618e51043e06be0c8c9f69cf2605a2bf7"
+        },
+        {
+          "source": "vm-mcp/server.py",
+          "consumer": "templates/vm-mcp/files/server.py.tmpl",
+          "relation": "redacted",
+          "source_sha256": "1c5a288d2de5db0342666e88b39823d824a5d709b181407a7027d82eeaba030c",
+          "consumer_sha256": "ac8a620d892f9713f98a3f5b165ce6bb51836136e55535de4e2114eecef3f1f3"
+        },
+        {
+          "source": "vm-mcp/systemd/vm-mcp-admin.service",
+          "consumer": "templates/vm-mcp/files/systemd/vm-mcp-admin.service.tmpl",
+          "relation": "redacted",
+          "source_sha256": "8c121c42542bc7f7f60ab14c355d921e48ae8975997cd6fc58b93bea2baff3ef",
+          "consumer_sha256": "95a8d54323ac15351e18408d44a930461c6f1d40f2b1cc9d3b2534e7e82d9c5e"
+        },
+        {
+          "source": "vm-mcp/systemd/vm-mcp.service",
+          "consumer": "templates/vm-mcp/files/systemd/vm-mcp.service.tmpl",
+          "relation": "redacted",
+          "source_sha256": "b419de28688cf4be82832a90d91ad1ca3eef7083cfa7ef4dccaa21cd336af63b",
+          "consumer_sha256": "828f0185d2d1106c85d6a7198ade96eb11639cbe9af284c31674d2d6d250442d"
+        },
+        {
+          "source": "vm-mcp/yama_gate.py",
+          "consumer": "templates/vm-mcp/files/yama_gate.py.tmpl",
+          "relation": "exact",
+          "source_sha256": "b780703e355778732c189b0d5aa862737625807b8539439c42eb6179c1a3b5f6",
+          "consumer_sha256": "b780703e355778732c189b0d5aa862737625807b8539439c42eb6179c1a3b5f6"
+        }
+      ],
+      "replaced": [
+        "Organization and catalog names are generator placeholders.",
+        "The name of the privileged tool is a generator placeholder in docs and runtime.",
+        "Host-specific examples (service account, paths, unit name) are replaced with neutral ones."
+      ],
+      "hmmm": [
+        "The generator does not validate that privileged_tool is a legal identifier.",
+        "Module metadata names tests that the producer no longer tracks; no test suite ships."
+      ],
+      "removed": [
+        "tools/vm-mcp-127-check.sh: acceptance script pinned to one producer commit and one deployment."
       ]
     }
   ]

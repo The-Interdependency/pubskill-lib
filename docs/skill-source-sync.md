@@ -21,6 +21,11 @@ source files with `docs/derived-copies.json`. If any source hash changed, review
 the upstream change, reapply the recorded redaction by hand, and update both
 hashes and the record's `source_commit` in the same commit.
 
+The `vm-mcp`, `skill-build`, `skill-usage` and `domain-claims` templates are also
+derived copies. On a pin move, review changed sources, reapply the recorded
+replacements, and update `docs/derived-copies.json` and
+`templates/TEMPLATES.lock.json` together.
+
 ## Reproduce propagation
 
 Resolve and validate an exact merged skill-lib commit first. With clean adjacent

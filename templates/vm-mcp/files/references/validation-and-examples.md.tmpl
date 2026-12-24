@@ -1,0 +1,54 @@
+# vm-mcp — Personal-Console Examples and Validation Checklist
+
+Companion reference for [`../SKILL.md`](../SKILL.md).
+
+## Personal-console examples
+
+Repository work as its owning service account:
+
+```text
+user_exec(
+  user="appservice",
+  cwd="/srv/app",
+  command="git status --short"
+)
+```
+
+Host service inspection:
+
+```text
+{{pubskill:privileged_tool}}(
+  cwd="/",
+  command="systemctl --no-pager --full status example-app-worker.service"
+)
+```
+
+Package or host maintenance is also possible through `{{pubskill:privileged_tool}}`; the tool is
+not artificially limited to a predefined command vocabulary. That breadth is
+the point of the single-owner profile.
+
+## Validation
+
+A test suite for this runtime should cover at least (none is shipped with this template):
+
+- parent/symlink path escape rejection;
+- bounded file/directory/process output;
+- read-only default and backward compatibility for the historical shell flag;
+- workspace write gating and path confinement;
+- shell cwd confinement, timeout, output bound, and environment sanitization;
+- personal-console gate before broker use;
+- root rejection through `user_exec`;
+- root selection through `{{pubskill:privileged_tool}}`;
+- broker root-process requirement;
+- `SO_PEERCRED` UID plus current systemd MainPID verification;
+- caller authentication before HTTP request parsing, including loopback callers;
+- same-UID shell denial and non-dumpable service credential isolation;
+- move/remove operate on final symlinks themselves, including broken links;
+- root:vmmcp socket permissions;
+- non-root MCP systemd hardening remaining intact;
+- loopback-only MCP listener and metadata-address denial;
+- installer preserving ownership of an existing `VM_MCP_ROOT`.
+
+Actual VM acceptance must additionally exercise a real non-root `user_exec`, a
+real root `{{pubskill:privileged_tool}}`, journald evidence, service restart, and rollback on the
+target host.

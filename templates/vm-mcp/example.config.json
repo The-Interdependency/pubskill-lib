@@ -1,0 +1,5 @@
+{
+  "org_name": "ExampleOrg",
+  "catalog_repo": "ExampleOrg/example-skills",
+  "privileged_tool": "privileged_exec"
+}

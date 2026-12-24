@@ -76,7 +76,7 @@ jobs:
                   else:
                       assert item['relation'] == 'redacted', item['relation']
                   consumers.add(item['consumer'])
-              skill_dir = Path('consumer/.agents/skills') / copy['name']
+              skill_dir = Path('consumer') / copy.get('root', f".agents/skills/{copy['name']}")
               present = {str(path.relative_to('consumer')) for path in skill_dir.rglob('*') if path.is_file() and '__pycache__' not in path.parts}
               assert present == consumers, f"unrecorded files in {copy['name']}: {sorted(present ^ consumers)}"
           PY

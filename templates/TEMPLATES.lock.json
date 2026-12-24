@@ -2,13 +2,29 @@
   "schema": "pubskill-lib.templates-lock",
   "version": 1,
   "templates": {
+    "domain-claims": {
+      "template_sha256": "6e44ebcd55e64b343df10e10d8128a5eb19cd783e2c63a866358ec660fd3f170",
+      "example_output_sha256": "55281066295d6ae52f3dedaec9a2023ad7d6db52695b7fcc3ee88129ff284a80"
+    },
     "example-skill": {
       "template_sha256": "ffda6ce9171483332497564e153d1186cd96b5f1a2b5af1ed4f2e7357211f2d8",
       "example_output_sha256": "8e5c9015703b46d98e5d0aa05086ed52a98558a71c0209052ebb0a9cc67387a7"
     },
+    "skill-build": {
+      "template_sha256": "0563ec93e5ffb4a0fa1b02e25a924de18d04d322ca99e72bb3197c294814e8d1",
+      "example_output_sha256": "56eefb2f3f77ea575488919e7cb477fbba2a813c7f000bbe1919c20f4c9c89fd"
+    },
+    "skill-usage": {
+      "template_sha256": "61d031b470102ceea0c69d93e30eb105a0570156b078769eba0f3a825f96d757",
+      "example_output_sha256": "0e4695fb303aed0a46d59d1b99f682b33d0812a92845da06dd88c101ab87602a"
+    },
     "visitor-intro": {
       "template_sha256": "14b060f42e7936a0c6ba283d52bb8a96a75b6a8bc9b000d3feb200ca4b8e221e",
       "example_output_sha256": "cef5eb44bff3182d04a5f2d39068b2a175d8052b07e8b3fd6943269c8f5652ce"
+    },
+    "vm-mcp": {
+      "template_sha256": "2617934661c3fd8095ffbbd769cd3a84265a4ba3c31500f9d26d468b5ac9d4a2",
+      "example_output_sha256": "30dcd66b5f837840b19abe0151f426bea740c8fb26b8d735b81f81d9df504455"
     }
   }
 }

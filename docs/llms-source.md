@@ -24,6 +24,7 @@ then regenerate root `llms.txt`. Do not hand-edit the generated file.
 #     - Exact public skills also include doc-build, cap-build, deps-build, test-build, github-tests, ssh-automation, and the imported Apache-2.0 data skills sql-queries, statistical-analysis, explore-data, and validate-data.
 #     - Imported data skills keep ATTRIBUTION.md and LICENSES/Apache-2.0.txt at the repo root.
 #     - char-compress is a declared redacted public core, not a byte-identical copy; docs/derived-copies.json records its source and consumer hashes and the removed sections.
+#     - vm-mcp, skill-build, skill-usage and domain-claims ship as fill-in templates under templates/, never as installed skills.
 #
 # id: usage_rules
 #   content: - Read README.md, AGENTS.md, and SOURCE.md before changing this repository.
