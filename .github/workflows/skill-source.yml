@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: The-Interdependency/skill-lib
-          ref: 3001c1a70c1c9d5a063325193ed4ee6db73cd765
+          ref: 0c72e3ab26d45a13c2f283e310ab1790105d93f8
           path: canonical
           persist-credentials: false
       - name: Verify publication identity and complete public slice

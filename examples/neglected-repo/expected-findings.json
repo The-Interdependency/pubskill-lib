@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "tool": "pubskill-lib",
-  "source_pin": "3001c1a70c1c9d5a063325193ed4ee6db73cd765",
+  "source_pin": "0c72e3ab26d45a13c2f283e310ab1790105d93f8",
   "target": {
     "path": "examples/neglected-repo",
     "commit": "hmmm",

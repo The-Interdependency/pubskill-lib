@@ -1,4 +1,4 @@
-# ratios: loc_comments=158:7 imports_exports=7:11 calls_definitions=62:11
+# ratios: loc_comments=167:8 imports_exports=8:12 calls_definitions=68:12
 """Executable guardrails for char-compress fixtures.
 
 This is not a full natural-language compressor. It is a preservation checker
@@ -12,12 +12,15 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURES = ROOT / "char-compress" / "fixtures.json"
+
+LOGICAL_CONNECTIVES = {"and", "or"}
 
 FROZEN_BONE_WORDS = {
     "not", "never", "no", "without", "only", "all", "none", "some", "any",
@@ -30,12 +33,12 @@ FROZEN_BONE_WORDS = {
 
 SAFE_BONE_WORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in",
-    "on", "for", "and", "or", "but", "with", "as", "by", "from", "this",
+    "on", "for", "but", "with", "as", "by", "from", "this",
     "that", "it", "its", "into", "around", "through", "while", "when",
 }
 
 TOKEN_RE = re.compile(
-    r"[A-Za-z0-9_./:-]+|[≤≥!=]=|[+\-*/=<>]|[^\s]",
+    r"[A-Za-z][A-Za-z0-9+.-]*://\S+|[\w./:-]+(?:['’][\w./:-]+)*|[≤≥!=]=|[+\-*/=<>]|[^\s]",
     re.UNICODE,
 )
 TRAILING_PUNCT = ".,;!?)]}”'\""
@@ -49,7 +52,14 @@ class Failure:
 
 
 def tokenize(text: str) -> List[str]:
-    return TOKEN_RE.findall(text)
+    # Match combining marks as word constituents without normalizing the returned spelling.
+    boundaries = "".join("_" if unicodedata.category(char).startswith("M") else char for char in text)
+    return [text[match.start():match.end()] for match in TOKEN_RE.finditer(boundaries)]
+
+
+def connective_spelling(token: str) -> str | None:
+    word = token.rstrip(".:")
+    return word if word.lower() in LOGICAL_CONNECTIVES else None
 
 
 def normalize_token(token: str) -> str:
@@ -79,7 +89,7 @@ def classify_token(token: str) -> str:
 
     if stripped == "hmmm" or lowered.startswith("hmmm"):
         return "hmmm"
-    if stripped in FROZEN_BONE_WORDS or lowered in FROZEN_BONE_WORDS:
+    if connective_spelling(token) or stripped in FROZEN_BONE_WORDS or lowered in FROZEN_BONE_WORDS:
         return "frozen_bone"
     if re.search(r"\d", stripped):
         return "flesh"
@@ -103,9 +113,12 @@ def compress_text(text: str) -> Dict[str, Any]:
     }
     seen = {"flesh": set(), "frozen_bones": set(), "hmmm": set(), "dropped_bones": set()}
 
-    for raw_token in tokenize(text):
-        token = normalize_token(raw_token)
+    for ordinal, raw_token in enumerate(tokenize(text)):
+        connective = connective_spelling(raw_token)
+        token = connective or normalize_token(raw_token)
         cls = classify_token(raw_token)
+        if connective:
+            skeleton.setdefault("connective_occurrences", []).append([ordinal, token])
         if cls == "flesh":
             key = token
             if key not in seen["flesh"]:
@@ -205,4 +218,4 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-# ratios: loc_comments=158:7 imports_exports=7:11 calls_definitions=62:11
+# ratios: loc_comments=167:8 imports_exports=8:12 calls_definitions=68:12

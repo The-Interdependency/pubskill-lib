@@ -2,7 +2,7 @@
   "schema": "pubskill-lib.source",
   "version": 1,
   "repository": "The-Interdependency/skill-lib",
-  "commit": "3001c1a70c1c9d5a063325193ed4ee6db73cd765",
+  "commit": "0c72e3ab26d45a13c2f283e310ab1790105d93f8",
   "template_exports": {
     "visitor-intro": {
       "commit": "72ca5d1504e8cf4b4b7c52ec2199c9c15b5ecef9",

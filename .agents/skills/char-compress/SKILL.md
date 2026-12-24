@@ -36,83 +36,20 @@ When unsure, classify the unit as flesh.
 
 ## Channels
 
-### FLESH channel
+| Channel | Contents | Compression rule |
+|---|---|---|
+| `FLESH` | Entities, values, paths, repos, URLs, decisions, claims, statuses, dates, quantities, secrets, canonical spellings, `hmmm` | Carry in full once; never drop as prose |
+| `FROZEN_BONE` | `not`, `never`, `no`, `without`, `only`, `all`, `none`, `some`, `any`, `if`, `unless`, `except`, ordering, modals, comparators, status/privacy labels | Freeze explicitly; dropping alters polarity/scope/status |
+| `REGENERABLE_BONE` | Articles, routine prepositions, ordinary conjunctions, filler scaffold | Drop in context compression or fingerprint in structure-preserving mode |
+| `TRANSFORM` | Affixes and grammatical inflections (`root` + `transform`) | Store root + transform; promote to frozen if legal/safety/theorem status changes |
+| `HMMM` | Unresolved constraints, unknown sources, incomplete tests, grammar mismatches | Carry explicitly; never delete |
 
-Open-class or content-bearing units carried in full.
+See [references/channels.md](references/channels.md) for full channel examples.
 
-Examples:
-
-```text
-entities, values, named objects, filenames, repo names, URLs, decisions,
-claims, constraints, promises, statuses, dates, quantities, secrets,
-private-key material, carrier choices, canonical spellings, unresolved hmmm
-```
-
-Flesh is expensive and irreducible. It is not inventory-determined. A value or
-named object dropped as connective prose is unrecoverable.
-
-### FROZEN_BONE channel
-
-Closed-class, operator-like, or short structural units that look cheap but are
-not safely regenerable because they control meaning.
-
-Examples:
-
-```text
-not, never, no, without, only, all, none, some, any, if, unless, except,
-before, after, during, until, must, may, should, cannot, first, second, last,
-minus, plus, equals, not-equals, greater-than, less-than, public, private,
-secret, experimental, defended, implemented, test-backed
-```
-
-Frozen bones are carried explicitly. They are bone-shaped but flesh-critical.
-Dropping them creates the exact failures this skill exists to prevent.
-
-### REGENERABLE_BONE channel
-
-Closed-class connective scaffold that grammar can usually restore.
-
-Examples:
-
-```text
-articles, routine prepositions, ordinary conjunctions, filler connective
-phrases, repeated explanatory scaffolding, prose padding around already-carried
-facts
-```
-
-Regenerable bones are the compression target. They may be dropped in
-context-compression mode or carried as fingerprints in structure-preserving
-mode.
-
-### TRANSFORM channel
-
-Affixes and grammatical surface changes stored as root plus transform.
-
-Examples:
-
-```text
-root=compress, transform=-ion
-root=measure, transform=-ment
-root=run, transform=-ning
-root=build, transform=re-
-root=valid, transform=in-
-```
-
-The root is flesh. The transform is cheap if the domain grammar is shared.
-When a transform changes legal, safety, or theorem status, treat it as frozen.
-
-### HMMM channel
-
-Visible unresolved constraints.
-
-Examples:
-
-```text
-unknown source, missing bridge, unverified claim, incomplete test, ambiguous
-bone/flesh boundary, security uncertainty, domain grammar mismatch
-```
-
-`hmmm` is not deleted. It is carried as an operative object.
+The fixture checker retains each standalone English `and` and `or` with its
+zero-based token ordinal and spelling. A unique word inventory alone loses
+which condition a repeated connective joins. An ordinal records position;
+recovering nested scope requires its own evidence.
 
 ## Suppression sort
 
@@ -270,7 +207,7 @@ order, values, statuses, secrets, `hmmm`, and the theorem/status boundary.
 A char-compression fails if reconstruction produces any of these:
 
 - missing named object;
-- missing number, date, path, carrier, repo, or URL;
+- missing number, date, path, repo, or URL;
 - dropped negation;
 - widened `only`, `must`, `cannot`, `unless`, or `except`;
 - swapped order of operations;
@@ -291,7 +228,7 @@ Minimum fixture set for an implementation:
 3. order_preserved: first/then/last stays ordered
 4. value_preserved: numbers, dates, paths, repos, URLs survive exactly
 5. status_preserved: EXPERIMENTAL does not reconstruct as DEFENDED
-6. secret_preserved: private carrier material stays private
+6. secret_preserved: private mapping material stays private
 7. hmmm_preserved: unresolved constraints remain visible
 8. no_theorem_transfer: output does not claim unearned theorem/status support
 9. boundary_preserved: spaces/punctuation/breaks that change attachment survive
@@ -305,7 +242,7 @@ hinge placement, relation shape, boundary placement, and sometimes operator
 class. If opacity is required, the inventory-to-position mapping is key material
 and must not be published.
 
-Do not place private carrier arrangements, slot maps, secret alphabets, or
+Do not place private symbol arrangements, slot maps, secret alphabets, or
 cryptographic mappings in public skills, public README files, demos, tests, or
 handoffs.
 
@@ -347,10 +284,10 @@ no theorem/proof/status support is inferred from this procedure.
 - transform vocabulary may be closed in one repo and open in another
 - reconstruction assumes a shared grammar; a different agent grammar may
   regenerate different bones
-- `char_compress_check.py` is deterministic fixture support, not a full codec
-- whether repeated characters become weights only, ordered recurrence layers only,
+- `.agents/skills/char-compress/char_compress_check.py` is deterministic fixture support, not a full codec
+- whether repeated characters become weights only, ordered recurrence data only,
   or both
 - whether future structure-preserving mode should carry bone fingerprints,
-  dependency slots, twist seams, recurrence layers, or all of them
+  dependency slots, separator boundaries, ordered recurrence data, or all of them
 - whether opacity should layer on top of this compression or replace the
   inventory boundary with a secret mapping

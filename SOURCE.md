@@ -4,8 +4,8 @@ Canon: https://github.com/The-Interdependency/skill-lib
 
 | Field | Value |
 |---|---|
-| Pinned SHA | `3001c1a70c1c9d5a063325193ed4ee6db73cd765` |
-| Pinned date | 2026-11-15 |
+| Pinned SHA | `0c72e3ab26d45a13c2f283e310ab1790105d93f8` |
+| Pinned date | 2026-12-22 |
 | Pin meaning | exact canonical source used for the vendored public skill slice |
 | Runnable subset | `msdmd` (runnable), `repo-audit-repair` (contract), `manifest`, `llms-build`, `doc-build`, `cap-build`, `deps-build`, `test-build`, `github-tests`, `ssh-automation`, `sql-queries`, `statistical-analysis`, `explore-data`, `validate-data` |
 
