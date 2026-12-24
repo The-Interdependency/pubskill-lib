@@ -295,6 +295,13 @@ The wheel exposes the commands in the version table above.
 [`char-compress` derivative](docs/derived-copies.json). The four imported data
 skills retain their [Apache-2.0 attribution](ATTRIBUTION.md).
 
+Plugin manifests list these 15 skills (not the templates):
+`.claude-plugin/marketplace.json` for Claude Code, and `.codex-plugin/plugin.json`
+with `.agents/plugins/marketplace.json` for Codex. Add this repository as a plugin
+marketplace in either client. For Claude Code 2.1.275 or later:
+`/plugin install pubskill-lib --marketplace The-Interdependency/pubskill-lib`.
+Installation from the published repository is hmmm (not yet pushed or tested).
+
 The `llms-build` runner is at repo-root `llms/`, so `python -m llms.build` works as in skill-lib. skill-lib's own `llms/metadata.py` is not shipped here.
 
 ```bash
