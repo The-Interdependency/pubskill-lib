@@ -69,4 +69,60 @@ jobs:
           uchc-operators --replay "$RUNNER_TEMP/uchc-answer.json" | cmp - "$RUNNER_TEMP/uchc-answer.json"
           uchc-mermaid --help > /dev/null
           pubskill-locate --help
-          python -m unittest discover -v -s tests -p 'test_operator*.py'
+          # The operator unit tests were removed; replay the documented Stack witness
+          # through the installed locator and the digest-pinned fixture instead.
+          python -I - "$PUBSKILL_STACK" <<'PY'
+          import hashlib, json, subprocess, sys, tempfile
+          from pathlib import Path
+          from pubskill_lib.locate import Snapshot
+
+          stack = Path(sys.argv[1]).resolve()
+          example = Path("examples/operator-location/stack-capacity.json")
+          evidence = json.loads(example.read_text())
+          subject = evidence["subject"]
+
+          def locate(*extra):
+              call = subprocess.run(
+                  ["pubskill-locate", subject["path"], "--repo", str(stack), "--repo-id", subject["repo"],
+                   "--revision", subject["revision"], "--line", "18", "--column", "22",
+                   "--evidence", str(example), *extra],
+                  text=True, capture_output=True)
+              assert call.returncode == 0, call.stderr
+              return json.loads(call.stdout)
+
+          report = locate("--profile", "rational", "--bindings", '{"used":4,"limit":4}')
+          assert report["location"]["source_sha256"] == subject["source_sha256"]
+          assert report["location"]["owner"] == subject["owner"]
+          assert report["meaning"]["status"] == "evaluated"
+          assert report["meaning"]["value"] is True
+          assert report["evidence"]["status"] == "reported"
+          observation = report["evidence"]["observation"]
+          assert observation["test"]["source"] == "within_capacity(4, 4)"
+          missing = locate("--profile", "rational", "--bindings", '{"used":4}')
+          assert missing["meaning"]["question"]["field"] == "bindings.limit"
+
+          # Replay only the reviewed, digest-pinned Stack fixture, original and single mutant.
+          original = Snapshot(stack, subject["revision"], subject["repo"]).read_blob(subject["path"])
+          assert hashlib.sha256(original).hexdigest() == subject["source_sha256"]
+          start, end = report["location"]["operator"]["decoded_utf8_span"]  # fixture is ASCII
+          mutant = original[:start] + b"<" + original[end:]
+          assert hashlib.sha256(mutant).hexdigest() == observation["mutation"]["mutant_sha256"]
+          runner = (
+              "import doctest, json, sys\n"
+              "sys.path.insert(0, '.')\n"
+              "import boundary\n"
+              "result = doctest.testmod(boundary)\n"
+              "print(json.dumps([result.attempted, result.failed]))\n"
+              "sys.exit(bool(result.failed))"
+          )
+          for content, status, failures in ((original, 0, 0), (mutant, 1, 2)):
+              with tempfile.TemporaryDirectory() as tmp:
+                  (Path(tmp) / "boundary.py").write_bytes(content)
+                  check = subprocess.run([sys.executable, "-I", "-c", runner], cwd=tmp,
+                                         text=True, capture_output=True)
+                  assert check.returncode == status, check.stdout + check.stderr
+                  assert json.loads(check.stdout.splitlines()[-1]) == [5, failures]
+                  if status:
+                      assert "within_capacity(4, 4)\nExpected:\n    True\nGot:\n    False" in check.stdout
+          print("Published Stack witness replayed: located, evaluated, reported; original passes, mutant fails")
+          PY
