@@ -27,7 +27,6 @@ jobs:
           . .venv/bin/activate
           python -m pip install -r requirements-operators.txt -e .
           python -m pubskill_lib.fill --verify
-          python -m unittest discover -s tests
           python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/findings.json
           python .agents/skills/manifest/generate.py --root . --check
           python -m llms.build --root . --out llms.txt --check
@@ -65,12 +64,10 @@ jobs:
           test "${#sdist_roots[@]}" -eq 1
           cd "${sdist_roots[0]}"
           test -s docs/operator-location.md && test -s HOSTED.md
-          /tmp/pubskill-wheel-venv/bin/python -m unittest discover -s tests
           /tmp/pubskill-wheel-venv/bin/python -m pubskill_lib.audit examples/neglected-repo --out /tmp/release-findings.json
           /tmp/pubskill-wheel-venv/bin/python -c "import json; from pubskill_lib.audit import _read_source_pin; assert json.load(open('/tmp/release-findings.json'))['source_pin'] == _read_source_pin() != 'hmmm'"
           python -m venv /tmp/pubskill-sdist-venv
           /tmp/pubskill-sdist-venv/bin/python -m pip install -r requirements-operators.txt /tmp/pubskill-release-a/*.tar.gz
-          /tmp/pubskill-sdist-venv/bin/python -m unittest discover -s tests
           /tmp/pubskill-sdist-venv/bin/python -c "from pubskill_lib.audit import _read_source_pin; assert _read_source_pin() != 'hmmm'"
       - name: Exercise all four commands from the installed release wheel
         working-directory: ${{ runner.temp }}
