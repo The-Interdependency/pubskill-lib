@@ -14,7 +14,6 @@ graft .agents/skills
 graft examples
 graft templates
 graft tests
-exclude tests/test_service.py
 graft tools
 graft llms
 global-exclude __pycache__ *.py[cod]

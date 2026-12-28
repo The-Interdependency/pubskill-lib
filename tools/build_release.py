@@ -13,7 +13,7 @@
 #   network_notes: build dependencies must already be installed
 #   user_data_boundary: none
 #   admin_only: false
-#   tests: clean-install repository suite and two-build digest comparison documented in README
+#   tests: installed-command smoke, fixture audit, and two-build digest comparison documented in README
 #   rollout: explicit release build command
 #   rollback: return to previous published immutable release
 # === END MODULE_BUILD ===

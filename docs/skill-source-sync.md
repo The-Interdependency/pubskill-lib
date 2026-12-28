@@ -55,7 +55,7 @@ pre-update consumer source, not a self-referential final commit.
 
 ```bash
 python -m pip install -r requirements-operators.txt -e .
-python -m unittest discover -s tests
+python -m pubskill_lib.fill --verify
 python -m pubskill_lib.audit examples/neglected-repo --out /tmp/findings.json
 python .agents/skills/manifest/generate.py --root . --check
 python tools/build_llms.py --check
@@ -68,15 +68,17 @@ shared doctrine, the packaged parser, the portable `llms` runner files, and the 
 then checks each declared derived copy against its recorded source and consumer
 hashes. It
 does not rewrite source before checking it. Existing CI separately exercises
-Python 3.11/3.12, clean-wheel behavior, reproducible release archives and
-source-distribution replay. New regression tests exercise the actual vendored
-Python native reader, prove that inspected code is not executed, and require
-stale projections to fail verification.
+Python 3.12/3.13, clean-wheel behavior, reproducible release archives and
+source-distribution replay. The installed-command smoke checks the inspector,
+Examiner, source locator, and template renderer against explicit expected
+results. The retired unittest suites are not executed; retained fixture files
+are not counted as a test suite. The separate operator workflow checks the
+projector's exact source and the installed producer's answer/replay behavior.
 
-The shipped `llms.build --check` titles the generated file with the checkout
-directory name. In GitHub Actions that directory is `pubskill-lib`. A local
-checkout with a different directory name will report drift unless `--check` is
-run from a path named `pubskill-lib`.
+For this repository, `tools/build_llms.py --check` passes only the owning
+`docs/llms-source.md` block to the unchanged upstream parser and generator,
+using the stable project title. Archived source instructions stay outside that
+publication regardless of the checkout directory's name.
 
 The schema-2 collector and optional parser-runtime declarations now travel with
 the source distribution. Installing the public wheel does not expose a new hosted

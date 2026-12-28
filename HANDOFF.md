@@ -45,6 +45,10 @@ Allowed classes: `defect`, `environment`, `external`, `policy`, `hmmm`.
 
 ## Target tree
 
+This was the original first-tag target. Its test modules have since been
+retired; the current `tests/` directory contains fixtures only. Use the current
+verification commands in Step F rather than recreating those suites.
+
 ```
 pubskill-lib/
   README.md
@@ -172,15 +176,21 @@ Optional if time or disk is scarce. Prefer A–D first.
 
 From skill-lib at the SOURCE.md SHA, copy the exact public slice listed in `SOURCE.md` and `.agents/skills/README.md` into `.agents/skills/`, and write that README with the same SHA while preserving the declared derived-copy section for `char-compress`. Copy the portable `llms` runner (`llms/__init__.py`, `llms/build.py`) to the repo root so `python -m llms.build` works. When imported Apache-2.0 skills are in the slice, also copy `ATTRIBUTION.md` and `LICENSES/Apache-2.0.txt`. Do not copy skill-lib's own `llms/metadata.py`, org-only skills, or the rest of skill-lib. Do not overwrite `char-compress` with `propagate_skills.py`.
 
-## Step F — tests in this repo
+## Step F — current verification in this repo
 
 ```bash
 python -m pip install -r requirements-operators.txt -e .
-python -m unittest discover -s tests
+python -m pubskill_lib.fill --verify
+python -m pubskill_lib.metapat_bundle verify
 python -m pubskill_lib.audit examples/neglected-repo --metadata --out /tmp/out.json
+python .agents/skills/manifest/generate.py --root . --check
+python tools/build_llms.py --check
 ```
 
-CI runs this gate on Python 3.12 and 3.13. The VM does not push unless `PUSH=1`.
+CI runs the package checks on Python 3.12 and 3.13, compares two reproducible
+builds, replays the fixture from the sdist, and exercises the installed CLI from
+outside the checkout. METAPAT has its own source and export gate. Empty unittest
+discovery is not an active gate. The VM does not push unless `PUSH=1`.
 
 ## Step G — close the public door
 
@@ -193,7 +203,7 @@ Not a VM default. Requires `PUSH=1`.
 
 ## Done / not done
 
-Done at a verified release head: clean clone → install → unittest → audit fixture → findings.json.
+Done at a verified release head: clean clone → install → package and installed-CLI checks → audit fixture → findings.json.
 
 Not done: stars, SaaS, full catalog, remote execution/repair, architectural-drift theater, selling VERIFIED on the zip.
 
