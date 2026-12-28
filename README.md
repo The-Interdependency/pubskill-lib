@@ -61,7 +61,12 @@ with source, doctrine, toolchain, and artifact digests in `release-manifest.json
 CI compares builds under both 022 and 077 file-creation masks; wheel payloads
 and their RECORD hashes remain unchanged by archive normalization.
 It does not publish. Before publication, install the exact wheel in a fresh venv,
-run the tests and fixture from the extracted sdist, and inspect a real consumer.
+run the fixture audit from the extracted sdist and the installed-command smoke
+from outside the checkout, and inspect a real consumer. CI exercises the
+installed `inspect`, `examine`, `locate`, and `fill` commands with a seeded broken
+link, source comparison, and template output. The retired unittest suites are
+not invoked; `tests/` retains fixtures only. The dedicated METAPAT workflow
+checks its exact sources, package contents, and offline exports separately.
 The wheel retains its canonical skill-lib source pin without requiring a checkout.
 
 Download the wheel, source archive, manifest, and `SHA256SUMS` from the chosen
