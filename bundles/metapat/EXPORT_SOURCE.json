@@ -1,0 +1,12 @@
+{
+  "schema": "pubskill-lib.metapat-export",
+  "version": 1,
+  "repository": "The-Interdependency/skill-lib",
+  "commit": "f8c5148712b7d3824bfd2438b3f6b648e0e88dbf",
+  "path": "exports/metapat",
+  "files": {
+    "AGENTS.md": "3e789f5655dd985fbbca8c18de625f934be580a3e212b1f499fbcdfd5120fc90",
+    "README.md": "f198add1e3350f20b31e1e9569a312cae3656149606091b7f6b703721630f103",
+    "bundle.json": "fb7058b3ddecdef29df0688d3869d22224189d7ee7bf2d2a195a85c405d30d2a"
+  }
+}

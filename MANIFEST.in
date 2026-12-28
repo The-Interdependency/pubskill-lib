@@ -8,6 +8,8 @@ include docs/skill-source-sync.md docs/operator-location.md
 include docs/work-graphs/skill-source-sync.json
 include docs/llms-source.md
 include docs/derived-copies.json
+include docs/metapat-bundle.md docs/work-graphs/metapat-agent-bundle.json
+graft bundles/metapat
 graft .agents/skills
 graft examples
 graft templates
