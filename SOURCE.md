@@ -11,7 +11,7 @@ Canon: https://github.com/The-Interdependency/skill-lib
 
 `manifest` and `llms-build` ship stdlib runners. `skills.json` at this pin marks only `msdmd` as `runnable` and `repo-audit-repair` as `contract`; it does not assign a status field to the other named skills. The additional skills in the subset are exact copies at this pin. Imported Apache-2.0 skills (`sql-queries`, `statistical-analysis`, `explore-data`, `validate-data`) keep `ATTRIBUTION.md` and `LICENSES/Apache-2.0.txt` at the repo root.
 
-The `llms-build` runner is vendored at repo-root `llms/__init__.py` and `llms/build.py` so `python -m llms.build` works. skill-lib's own `llms/metadata.py` is not copied; that file is the producer's publication source, not part of the portable runner.
+The `llms-build` runner is vendored at repo-root `llms/__init__.py` and `llms/build.py` so `python -m llms.build` works. skill-lib's own `llms/metadata.py` is not copied; that file is the producer's publication source, not part of the portable runner. For this consumer's root instructions, `tools/build_llms.py` feeds only `docs/llms-source.md` to the unchanged parser and generator, preserving the boundary around archived source-local instructions.
 
 ## Operator lookup dependencies
 
@@ -50,3 +50,19 @@ source file needs a fresh redaction review and both hashes updated.
 Update this file in the same commit that propagates vendored skills.
 
 Do not vendor from unpinned `main`.
+
+## METAPAT agent reference
+
+The independent [METAPAT agent bundle](bundles/metapat/README.md) retains canon
+v5 at `The-Interdependency/metapat@548420b2e9f0b3df4dacd99b65390b1c6910f7c0`.
+`bundles/metapat/bundle.json` identifies all seven canonical documents and 17
+supporting sources/assets by immutable path, blob and digest, preserving their
+source-local status and license. Its canon identity digest is
+`786e2574cefc3da6962d430e9f87143b4c1c998715e2b74f4c42c69ed34b3f68`.
+
+The guide and selection manifest are byte-for-byte copies of
+`skill-lib/exports/metapat` at `f8c5148712b7d3824bfd2438b3f6b648e0e88dbf`, recorded
+in `bundles/metapat/EXPORT_SOURCE.json`. The existing public-skill and template
+pins above remain independent. The dedicated `metapat-bundle` workflow checks
+both producer checkouts, the generated packet, and installed wheel contents.
+See [maintenance and correction routes](docs/metapat-bundle.md).

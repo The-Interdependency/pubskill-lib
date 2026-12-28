@@ -234,6 +234,26 @@ If generated prose cannot be encoded in the source encoding, the file is also
 left intact with `hmmm`. Existing narratives remain
 available in assembled documentation even when a file has no safe mutation adapter.
 
+## METAPAT for agents
+
+Share [METAPAT-AGENT.md](bundles/metapat/METAPAT-AGENT.md) directly with an agent.
+It contains the use guide, all seven unchanged v5 canonical documents, the
+claims ledger, license, and exact source identities. For the complete linked
+reference, use the [bundle entry](bundles/metapat/AGENTS.md) or export a ZIP:
+
+```sh
+PYTHONPATH=src python -m pubskill_lib.metapat_bundle export --zip ./METAPAT-Agent-Bundle.zip
+```
+
+Reading requires no installation. The exporter runs from this checkout with
+Python stdlib; it checks source bytes before writing and refuses to overwrite
+different content. The bundle is a retained snapshot at METAPAT commit
+`548420b2e9f0b3df4dacd99b65390b1c6910f7c0`, with instructions exported from
+skill-lib. This attributed reference needs no organization-name substitution.
+See [sharing instructions](bundles/metapat/README.md) and
+[provenance and maintenance](docs/metapat-bundle.md). Availability in this source
+revision does not imply a new package release.
+
 ## Org skill templates
 
 Org-only skills ship only as templates under `templates/`. They are not installed
@@ -282,11 +302,11 @@ The wheel exposes the commands in the version table above.
 [`char-compress` derivative](docs/derived-copies.json). The four imported data
 skills retain their [Apache-2.0 attribution](ATTRIBUTION.md).
 
-The `llms-build` runner is at repo-root `llms/`, so `python -m llms.build` works as in skill-lib. skill-lib's own `llms/metadata.py` is not shipped here.
+The unchanged `llms-build` reader is at repo-root `llms/`. For this repository, `tools/build_llms.py` supplies only the owning `docs/llms-source.md` block to that reader, so archived METAPAT instructions remain reference material. Run `python tools/build_llms.py --apply` to regenerate. skill-lib's own `llms/metadata.py` is not shipped here.
 
 ```bash
 python .agents/skills/manifest/generate.py --root . --check
-python -m llms.build --root . --out llms.txt --check
+python tools/build_llms.py --check
 python .agents/skills/char-compress/char_compress_check.py
 ```
 

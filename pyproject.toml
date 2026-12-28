@@ -17,8 +17,8 @@ pubskill-inspect = "pubskill_lib.audit:main"
 pubskill-examine = "pubskill_lib.examine:main"
 
 [tool.setuptools]
-packages = ["pubskill_lib", "pubskill_lib._projector", "pubskill_lib._templates"]
-package-dir = {"pubskill_lib" = "src/pubskill_lib", "pubskill_lib._projector" = ".agents/skills", "pubskill_lib._templates" = "templates"}
+packages = ["pubskill_lib", "pubskill_lib._projector", "pubskill_lib._templates", "pubskill_lib._metapat"]
+package-dir = {"pubskill_lib" = "src/pubskill_lib", "pubskill_lib._projector" = ".agents/skills", "pubskill_lib._templates" = "templates", "pubskill_lib._metapat" = "bundles/metapat"}
 include-package-data = false
 
 [tool.setuptools.package-data]
@@ -29,3 +29,4 @@ pubskill_lib = ["_source.json", "javascript_flow.cjs"]
     "msdmd/python-module-reader.json",
 ]
 "pubskill_lib._templates" = ["*.json", "*/*.json", "*/files/**/*.tmpl"]
+"pubskill_lib._metapat" = ["*.md", "*.json", "source/LICENSE", "source/**/*.md", "source/**/*.json", "source/**/*.svg", "source/**/*.pdf", "source/**/*.png", "source/**/*.py"]

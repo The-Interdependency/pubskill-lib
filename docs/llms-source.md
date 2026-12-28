@@ -5,7 +5,7 @@ then regenerate root `llms.txt`. Do not hand-edit the generated file.
 
 # === LLMS ===
 # id: project_overview
-#   content: Public distribution of skill-lib. Clone this repo when you want a command that inspects a local repository and writes findings. The full catalog, org doctrine, and unfinished skills stay in skill-lib. This repo is the subset a stranger can run.
+#   content: Public distribution of skill-lib. Clone this repo when you want a command that inspects a local repository and writes findings. The full skill catalog and unpublished organization skills stay in skill-lib. This repo is the subset a stranger can run.
 #
 # id: key_definitions
 #   skill-lib: The skill catalog. This repository is not the skill catalog.
@@ -19,10 +19,11 @@ then regenerate root `llms.txt`. Do not hand-edit the generated file.
 # id: architecture_summary
 #   content: - Vendored public skills live under `.agents/skills/` and are pinned in SOURCE.md and src/pubskill_lib/_source.json.
 #     - The wheel exposes pubskill-inspect, pubskill-examine, and pubskill-locate from src/pubskill_lib. The locator reads committed Python comparisons using the pinned skill-lib module projector and the required UCHC producer. Source graphs retain UCHC replay failures alongside surviving observations.
-#     - The llms-build stdlib runner lives at repo-root llms/ so `python -m llms.build` works. skill-lib's own llms/metadata.py is not shipped.
+#     - The unchanged llms-build reader lives at repo-root llms/. tools/build_llms.py supplies only docs/llms-source.md to it, keeping archived source instructions out of this repository's rules. skill-lib's own llms/metadata.py is not shipped.
 #     - examples/neglected-repo is the release-gate fixture for the inspect CLI.
 #     - Exact public skills also include doc-build, cap-build, deps-build, test-build, github-tests, ssh-automation, and the imported Apache-2.0 data skills sql-queries, statistical-analysis, explore-data, and validate-data.
 #     - Imported data skills keep ATTRIBUTION.md and LICENSES/Apache-2.0.txt at the repo root.
+#     - The attributed METAPAT reference lives at bundles/metapat/. Share METAPAT-AGENT.md directly or read AGENTS.md for task use. bundle.json and EXPORT_SOURCE.json pin its unchanged canon and separate instruction owner. python -m pubskill_lib.metapat_bundle verifies or exports it without importing UCHC.
 #     - char-compress is a declared redacted public core, not a byte-identical copy; docs/derived-copies.json records its source and consumer hashes and the removed sections.
 #
 # id: usage_rules

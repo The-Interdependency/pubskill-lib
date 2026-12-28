@@ -58,7 +58,7 @@ python -m pip install -r requirements-operators.txt -e .
 python -m unittest discover -s tests
 python -m pubskill_lib.audit examples/neglected-repo --out /tmp/findings.json
 python .agents/skills/manifest/generate.py --root . --check
-python -m llms.build --root . --out llms.txt --check
+python tools/build_llms.py --check
 python .agents/skills/char-compress/char_compress_check.py
 ```
 

@@ -1,0 +1,80 @@
+name: metapat-bundle
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  exact-source-and-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: consumer
+          persist-credentials: false
+      # These reviewable pins are independent of the bundled manifests.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: The-Interdependency/metapat
+          ref: 548420b2e9f0b3df4dacd99b65390b1c6910f7c0
+          path: metapat
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: The-Interdependency/skill-lib
+          ref: f8c5148712b7d3824bfd2438b3f6b648e0e88dbf
+          path: guide
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify exact upstream sources, guide and canonical identity
+        run: |
+          PYTHONPATH=consumer/src python -m pubskill_lib.metapat_bundle verify --source-repo metapat --guide-repo guide
+          PYTHONPATH=metapat/src python - <<'PY'
+          import json
+          from pathlib import Path
+          import metapat
+          root = Path('consumer/bundles/metapat')
+          manifest = json.loads((root / 'bundle.json').read_text())
+          metapat.assert_canon_files_match(root / 'source')
+          assert manifest['source']['canon_digest'] == metapat.canon_digest()
+          assert manifest['source']['canon_version'] == metapat.CANON_VERSION
+          assert manifest['source']['canon_identity_schema_version'] == metapat.CANON_IDENTITY_SCHEMA_VERSION
+          PY
+      - name: Exercise offline exports and integrity refusals
+        working-directory: consumer
+        run: |
+          PYTHONPATH=src python tools/check_metapat_bundle.py
+          PYTHONPATH=src python -m pubskill_lib.fill --verify
+          python .agents/skills/manifest/generate.py --root . --check
+          python tools/build_llms.py --check
+      - name: Build wheel and source distribution
+        working-directory: consumer
+        run: |
+          python -m venv /tmp/metapat-build
+          /tmp/metapat-build/bin/python -m pip install -r requirements-build.txt
+          /tmp/metapat-build/bin/python -m build --no-isolation --outdir /tmp/metapat-dist
+      - name: Verify installed wheel outside the checkout without optional runtime dependencies
+        working-directory: consumer
+        run: |
+          python -m venv /tmp/metapat-wheel
+          /tmp/metapat-wheel/bin/python -m pip install --no-deps /tmp/metapat-dist/*.whl
+          cd /tmp
+          /tmp/metapat-wheel/bin/python -I -m pubskill_lib.metapat_bundle verify
+          /tmp/metapat-wheel/bin/python -I "$GITHUB_WORKSPACE/consumer/tools/check_metapat_bundle.py"
+          /tmp/metapat-wheel/bin/python -I -m pubskill_lib.metapat_bundle export --out /tmp/metapat-export
+          diff --no-dereference -ru "$GITHUB_WORKSPACE/consumer/bundles/metapat" /tmp/metapat-export
+      - name: Verify source distribution contains the same bundle
+        working-directory: consumer
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import tarfile
+          bundle = Path('bundles/metapat')
+          archive, = Path('/tmp/metapat-dist').glob('*.tar.gz')
+          with tarfile.open(archive) as tar:
+              members = {m.name.split('/', 1)[1]: m for m in tar.getmembers() if m.isfile()}
+              expected = {p.as_posix(): p.read_bytes() for p in bundle.rglob('*') if p.is_file()}
+              actual = {name: tar.extractfile(member).read() for name, member in members.items() if name.startswith('bundles/metapat/')}
+              assert actual == expected
+          PY
