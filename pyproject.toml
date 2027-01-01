@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["uchc[construction]==0.2.0a13"]
 license = "MPL-2.0"
+license-files = ["LICENSE", "ATTRIBUTION.md", "LICENSES/Apache-2.0.txt"]
 
 [project.scripts]
 pubskill-locate = "pubskill_lib.locate:main"
